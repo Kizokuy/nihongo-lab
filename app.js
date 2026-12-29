@@ -50,9 +50,13 @@
 
   // Theme
   function applyTheme() {
-    document.documentElement.setAttribute("data-theme", state.theme);
-    const btn = $("#themeToggle");
-    if (btn) btn.textContent = state.theme === "dark" ? "☀️ Светлая тема" : "🌙 Тёмная тема";
+    document.body.classList.toggle("dark", state.theme === "dark");
+    const icon = $("#themeIcon");
+    if (icon) {
+      icon.innerHTML = state.theme === "dark"
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
   }
 
   // Progress calculation
@@ -68,20 +72,15 @@
 
   function updateProgressUI() {
     const { done, pct } = getProgressStats();
-    const pctEl = $("#sidebarProgressPct");
-    const barEl = $("#sidebarProgressBar");
-    const badge = $("#streakBadge");
-    if (pctEl) pctEl.textContent = `${pct}%`;
-    if (barEl) barEl.style.width = `${pct}%`;
-    if (badge) badge.textContent = `🔥 ${done} изучено`;
+    const st = $("#streakText");
+    if (st) st.textContent = `${pct}% · ${done}`;
   }
 
   // Navigation
   function setView(view) {
     state.view = view;
     save();
-    $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
-    $("#sidebar")?.classList.remove("open");
+    $$(".nav-btn, .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -105,21 +104,23 @@
     return `
       <div class="hero">
         <div>
-          <h2>Японский с 0 до N1 — всё в одном месте</h2>
-          <p>Пошаговая дорожная карта, интерактивные азбуки, иероглифы, справочник грамматики, тексты с фуриганой и озвучкой. Прогресс сохраняется автоматически прямо в браузере.</p>
-          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn-subtle" style="background:#fff;color:#9f2d27;border:0;font-weight:700;" data-goto="kana">Начать с азбук (Этап 0)</button>
-            <button class="btn-subtle" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35);" data-goto="reading">Перейти к текстам</button>
+          <span class="eyebrow">JLPT N5 → N1 · 漢字 · 読解</span>
+          <h2>Студия японского языка</h2>
+          <p>Пошаговая дорожная карта от хираганы до свободного чтения: интерактивные азбуки, 28 уроков с мини-тестами, база кандзи, грамматика, 26 текстов с фуриганой и озвучкой.</p>
+          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn-primary" data-goto="kana">Начать с азбук (Этап 0)</button>
+            <button class="btn-subtle" data-goto="lessons">Открыть уроки N5</button>
+            <button class="btn-subtle" data-goto="reading">Тексты и чтение</button>
           </div>
         </div>
         <div class="hero-jp">日本語</div>
       </div>
 
-      <div class="grid-4" style="margin-bottom:20px;">
-        <div class="card"><strong>${lessonsDone} / ${DATA.lessons.length}</strong><div style="font-size:12px;color:var(--muted);">Уроков пройдено</div></div>
-        <div class="card"><strong>${kanjiDone} / ${DATA.kanji.length}</strong><div style="font-size:12px;color:var(--muted);">Кандзи выучено</div></div>
-        <div class="card"><strong>${readDone} / ${DATA.readings.length}</strong><div style="font-size:12px;color:var(--muted);">Текстов прочитано</div></div>
-        <div class="card"><strong>${vocabDone} / ${DATA.flashcards.length}</strong><div style="font-size:12px;color:var(--muted);">Слов закреплено</div></div>
+      <div class="grid-4" style="margin-bottom:22px;">
+        <div class="card stat-card"><strong>${lessonsDone} / ${DATA.lessons.length}</strong><span>Уроков пройдено</span></div>
+        <div class="card stat-card"><strong>${kanjiDone} / ${DATA.kanji.length}</strong><span>Кандзи выучено</span></div>
+        <div class="card stat-card"><strong>${readDone} / ${DATA.readings.length}</strong><span>Текстов прочитано</span></div>
+        <div class="card stat-card"><strong>${vocabDone} / ${DATA.flashcards.length}</strong><span>Слов закреплено</span></div>
       </div>
 
       <div class="page-head">
@@ -691,14 +692,13 @@
   });
 
   // Static shell listeners
-  $$(".nav-item").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  $$(".nav-btn, .tab-btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  $("#brandHome")?.addEventListener("click", () => setView("dashboard"));
   $("#themeToggle").addEventListener("click", () => {
     state.theme = state.theme === "dark" ? "light" : "dark";
     applyTheme();
     save();
   });
-  $("#openSidebar").addEventListener("click", () => $("#sidebar").classList.add("open"));
-  $("#closeSidebar").addEventListener("click", () => $("#sidebar").classList.remove("open"));
 
   // Boot
   applyTheme();
