@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e191c"/>
+      <stop offset="100%" stop-color="#110f12"/>
+    </linearGradient>
+    <linearGradient id="slash2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b83b3b" stop-opacity="0.08"/>
+      <stop offset="50%" stop-color="#cc5252" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#8f2929" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg2)"/>
+  <circle cx="120" cy="116" r="84" fill="none" stroke="rgba(204,82,82,0.28)" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <path d="M22 34 L218 206 L210 216 L14 44 Z" fill="url(#slash2)"/>
+  <text x="120" y="138" text-anchor="middle" fill="#ece8df" font-family="Noto Serif JP, Georgia, serif" font-size="108" font-weight="700">舞</text>
+  <text x="120" y="206" text-anchor="middle" fill="#cc5252" font-family="Noto Sans JP, sans-serif" font-size="14" font-weight="700" letter-spacing="6">MAI · 先生</text>
+</svg>
