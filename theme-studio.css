@@ -699,6 +699,23 @@ ruby rt { font-family: "Noto Sans JP", sans-serif; font-size: 0.52em; color: var
 .modal { background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 18px; max-width: 520px; width: 100%; padding: 26px 24px 22px; position: relative; box-shadow: var(--shadow); max-height: 90vh; overflow-y: auto; }
 .modal-close { position: absolute; top: 14px; right: 14px; }
 .modal-kanji-big { font-family: var(--font-serif); font-size: 76px; font-weight: 600; text-align: center; line-height: 1.1; }
+.stroke-box {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 10px;
+  width: 156px;
+  height: 156px;
+  margin: 0 auto 10px;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+.stroke-box svg { width: 132px; height: 132px; display: block; }
+.stroke-box svg path { transition: stroke 0.2s ease, opacity 0.2s ease; }
+.stroke-box svg text { fill: #c94060 !important; font-size: 7px !important; font-weight: 700; }
+.stroke-box svg path.stroke-active { stroke: #c94060 !important; stroke-width: 4.5 !important; }
+.stroke-box svg path.stroke-dim { opacity: 0.2; }
 .xp-toast { position: fixed; right: 20px; bottom: 78px; z-index: 120; background: var(--header-bg); color: #fff; border-left: 3px solid var(--rose); padding: 10px 16px; border-radius: 10px; font-weight: 600; font-size: 13px; box-shadow: var(--shadow); }
 
 /* Mobile tabbar */
