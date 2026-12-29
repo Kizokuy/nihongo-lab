@@ -1311,6 +1311,53 @@ body.dark.accent-indigo {
   --rose-soft: rgba(126, 150, 214, 0.16);
 }
 
+/* v31: Gear hover rotation & motion level controls */
+.settings-gear-btn svg {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.settings-gear-btn:hover svg {
+  transform: rotate(45deg);
+}
+
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+body.motion-lively #content > * {
+  animation: viewIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.motion-lively .sensei-avatar img {
+  animation: vnFloat 4.2s ease-in-out infinite;
+}
+body.motion-lively .bar-fill {
+  animation: barShimmer 3.2s ease infinite;
+}
+body.motion-lively .sakura-bg span:nth-child(n+7):nth-child(-n+12) {
+  animation-duration: 3.1s !important;
+  opacity: 0.72;
+}
+body.motion-lively .status-dot {
+  animation: dotPulse 2s ease-in-out infinite;
+}
+body.motion-lively .stage-card:hover,
+body.motion-lively .kanji-tile:hover,
+body.motion-lively .grammar-tile:hover,
+body.motion-lively .anime-card:hover,
+body.motion-lively .mentor-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(18, 20, 32, 0.14);
+}
+body.motion-off .sensei-avatar img,
+body.motion-off .status-dot,
+body.motion-off .bar-fill,
+body.motion-off .sakura-bg span,
+body.motion-off .update-dot {
+  animation: none !important;
+}
+body.motion-off .sakura-bg {
+  display: none;
+}
+
 /* v24: Auto-update banner (GeulSpace-style) */
 .update-banner {
   position: fixed;
