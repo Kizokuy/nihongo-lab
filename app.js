@@ -1940,7 +1940,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "28.0";
+  const APP_VERSION = "29.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
