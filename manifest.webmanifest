@@ -1,0 +1,14 @@
+{
+  "name": "Nihongo Lab — Японский с 0 до N1",
+  "short_name": "Nihongo Lab",
+  "description": "Интерактивная аниме-студия японского языка: азбуки, уроки, 2 136 кандзи, 133 статьи грамматики, манга и чтение.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#131420",
+  "theme_color": "#151722",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
