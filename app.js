@@ -268,51 +268,42 @@
     const daily = ANIME.phrases[new Date().getDate() % Math.max(1, ANIME.phrases.length)];
 
     return `
-      <div class="poster-bar"><span>MENTOR SELECT ·  наставник</span></div>
-      ${mentors.length ? `
-        <div class="mentor-duo">
+      <div class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">JLPT N5 → N1 · アニメ · 漢字 · 読解</span>
+          <h2>Твоя аниме-студия японского</h2>
+          <p>Уроки открываются на отдельных страницах с практикой, озвучкой и сборкой фраз. Копи XP, читай манга-главы с фуриганой и учи живые выражения с Юу и Маи.</p>
+          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn-primary" data-goto="lessons">Открыть уроки</button>
+            <button class="btn-subtle" data-goto="anime">Манга и аниме</button>
+            <button class="btn-subtle" data-goto="reading">Тексты и чтение</button>
+          </div>
+        </div>
+        <div class="hero-duo">
           ${mentors.map((m) => `
-            <button class="mentor-card ${activeMentor && activeMentor.id === m.id ? "active" : ""}" data-mentor="${m.id}">
-              <div class="mentor-thumb"><img src="${m.img}" onerror="this.onerror=null;this.src='${m.fallback}';" alt="${m.name}" /></div>
-              <div>
-                <div class="mentor-name">${m.name}</div>
-                <div class="mentor-role">${m.role}</div>
-                <div class="mentor-tag">${m.tag}</div>
-              </div>
-            </button>
+            <div class="hero-portrait ${activeMentor && activeMentor.id === m.id ? "active" : ""}" data-mentor="${m.id}" title="Выбрать ${m.name}">
+              <img src="${m.img}" onerror="this.onerror=null;this.src='${m.fallback}';" alt="${m.name}" />
+              <span>${m.name}</span>
+            </div>
           `).join("")}
         </div>
-      ` : ""}
+      </div>
 
       <div class="sensei-banner">
         <div class="sensei-avatar" title="${activeMentor ? activeMentor.name : "Наставник"}">
-          ${activeMentor ? `<img src="${activeMentor.img}" onerror="this.onerror=null;this.src='${activeMentor.fallback}';" alt="${activeMentor.name}" />` : "蓮"}
+          ${activeMentor ? `<img src="${activeMentor.img}" onerror="this.onerror=null;this.src='${activeMentor.fallback}';" alt="${activeMentor.name}" />` : "悠"}
         </div>
         <div class="speech-bubble">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13px;color:var(--vermilion);">${activeMentor ? activeMentor.name : "Наставник"}</strong>
+            <strong style="font-size:13px;color:var(--rose);">${activeMentor ? activeMentor.name : "Наставник"}</strong>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="audio-btn" data-open-voice="1">Голос</button>
               <button class="audio-btn" data-speak="${quote.jp}">${ICO.sound} Послушать</button>
             </div>
           </div>
-          <div class="jp" style="font-weight:700;font-size:16px;margin-top:2px;">${quote.jp}</div>
-          <div style="font-size:13px;color:var(--text-muted);">${quote.ru}</div>
+          <div class="jp" style="font-weight:700;font-size:16px;margin-top:3px;">${quote.jp}</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${quote.ru}</div>
         </div>
-      </div>
-
-      <div class="hero">
-        <div>
-          <span class="eyebrow">JLPT N5 → N1 · アニメ · 漢字 · 読解</span>
-          <h2>Твоя аниме-студия японского</h2>
-          <p>Уроки открываются на отдельных страницах с практикой, озвучкой и сборкой фраз. Копи XP, открывай ранги, читай тексты с фуриганой и учи живые выражения из аниме.</p>
-          <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn-primary" data-goto="lessons">Открыть уроки</button>
-            <button class="btn-subtle" data-goto="anime">桜 Аниме-додзё</button>
-            <button class="btn-subtle" data-goto="reading">Тексты и чтение</button>
-          </div>
-        </div>
-        <div class="hero-jp">日本語</div>
       </div>
 
       <div class="card" style="margin-bottom:18px;">
