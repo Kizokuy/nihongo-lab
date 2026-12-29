@@ -3,6 +3,7 @@
   const ANIME = window.NIHONGO_ANIME || { ranks: [], senseiQuotes: [], phrases: [], sfx: [], builders: {} };
   const MANGA = window.NIHONGO_MANGA || { episodes: [], contractions: [], roles: [] };
   const GRAMMAR_DB = Array.isArray(window.NIHONGO_GRAMMAR_DB) ? window.NIHONGO_GRAMMAR_DB : [];
+  const THEORY = window.NIHONGO_THEORY || { verbGroups: [], allVerbForms: [], adjectives: [], counters: [] };
   const STORE_KEY = "nihongo_lab_state_v2";
 
   const defaultState = {
@@ -262,7 +263,7 @@
       const id = h.slice(8);
       if (GRAMMAR_DB.some((g) => g.id === id)) { setView("grammar-page", id, false); return true; }
       setView("grammar", null, false); return true;
-    } else if (["dashboard", "kana", "lessons", "kanji", "grammar", "reading", "anime", "flashcards"].includes(h)) {
+    } else if (["dashboard", "kana", "lessons", "kanji", "grammar", "theory", "reading", "anime", "flashcards"].includes(h)) {
       setView(h, null, false); return true;
     }
     return false;
@@ -953,7 +954,11 @@
           <h1>Справочник грамматики</h1>
           <p>${GRAMMAR_DB.length} подробных статей с нюансами, ошибками и примерами · изучено ${doneCount}/${GRAMMAR_DB.length}</p>
         </div>
-        <button class="btn-subtle" data-goto-gfc="1">Карточки грамматики →</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-subtle" data-goto-counters="1">Счётные суффиксы</button>
+          <button class="btn-subtle" data-goto="theory">Теория и формы</button>
+          <button class="btn-subtle" data-goto-gfc="1">Карточки грамматики →</button>
+        </div>
       </div>
       <div class="chips">${levels.map((lv) => {
         const cnt = lv === "ALL" ? GRAMMAR_DB.length : GRAMMAR_DB.filter((g) => g.level === lv).length;
@@ -1308,6 +1313,101 @@
     `;
   }
 
+  // Dedicated Pure Theory & Counters view
+  let theoryTab = "forms";
+  let counterLvl = "ALL";
+
+  function renderTheory() {
+    const cItems = THEORY.counters.filter((c) => counterLvl === "ALL" || c.level === counterLvl);
+    return `
+      <div class="page-head">
+        <div>
+          <h1>Теория японского языка</h1>
+          <p>Все грамматические формы глаголов, типы прилагательных и счётные суффиксы (вне уровней, с делением N5–N3+)</p>
+        </div>
+      </div>
+      <div class="chips">
+        <button class="chip ${theoryTab === "forms" ? "active" : ""}" data-ttab="forms">Все формы глаголов (12)</button>
+        <button class="chip ${theoryTab === "adj" ? "active" : ""}" data-ttab="adj">Прилагательные (い / な)</button>
+        <button class="chip ${theoryTab === "counters" ? "active" : ""}" data-ttab="counters">Счётные суффиксы (${THEORY.counters.length})</button>
+      </div>
+
+      ${theoryTab === "forms" ? `
+        <div class="grid-3" style="margin-bottom:18px;">
+          ${THEORY.verbGroups.map((g) => `
+            <div class="card">
+              <strong style="color:var(--rose);font-size:14.5px;">${g.name}</strong>
+              <p style="font-size:13px;margin:8px 0 6px;">${g.rule}</p>
+              <div class="jp" style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">${g.examples}</div>
+              <div style="font-size:12px;color:var(--gold);background:var(--gold-soft);padding:7px 9px;border-radius:8px;">${g.trap}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="card" style="padding:0;overflow-x:auto;">
+          <table class="manga-table">
+            <thead><tr><th>Форма</th><th>Для чего нужна</th><th>Группа I</th><th>Группа II</th><th>Группа III</th></tr></thead>
+            <tbody>
+              ${THEORY.allVerbForms.map((f) => `
+                <tr>
+                  <td style="font-weight:700;color:var(--rose);white-space:nowrap;">${f.name}</td>
+                  <td>${f.role}</td>
+                  <td class="jp">${f.g1}</td>
+                  <td class="jp">${f.g2}</td>
+                  <td class="jp">${f.g3}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">* Звёздочкой отмечены главные исключения: 行く→行って/行った, ある→ない.</p>
+      ` : ""}
+
+      ${theoryTab === "adj" ? `
+        <div class="card" style="padding:0;overflow-x:auto;margin-bottom:14px;">
+          <table class="manga-table">
+            <thead><tr><th>Форма</th><th>い-прилагательные</th><th>な-прилагательные</th></tr></thead>
+            <tbody>
+              ${THEORY.adjectives.map((a) => `
+                <tr>
+                  <td style="font-weight:600;">${a.form}</td>
+                  <td class="jp">${a.iAdj}</td>
+                  <td class="jp">${a.naAdj}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <strong style="color:var(--rose);">Главные ловушки прилагательных:</strong>
+          <ul class="breakdown-list">
+            <li><strong>いい (хороший)</strong> — спрягается от основы <strong>よ-</strong>: よくない, よかった, よくなかった, よくて.</li>
+            <li><strong>きれい (красивый/чистый), ゆうめい (знаменитый), きらい (нелюбимый)</strong> — оканчиваются на い, но относятся к <strong>な-прилагательным</strong>!</li>
+            <li>Перед существительным у い-прилагательного ничего не добавляется (高い山), а у な-прилагательного ставится <strong>な</strong> (静かな街).</li>
+          </ul>
+        </div>
+      ` : ""}
+
+      ${theoryTab === "counters" ? `
+        <div class="chips">
+          ${["ALL", "N5", "N4", "N3"].map((lv) => `<button class="chip ${counterLvl === lv ? "active" : ""}" data-clvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}
+        </div>
+        <div class="grid-2">
+          ${cItems.map((c) => `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+                <strong class="jp" style="font-size:20px;color:var(--rose);">${c.suffix} <span style="font-size:13px;color:var(--text-muted);font-weight:400;">(${c.reading})</span></strong>
+                <span class="pill pill-${c.level.toLowerCase()}">${c.level}</span>
+              </div>
+              <div style="font-weight:600;font-size:14px;">${c.forWhat}</div>
+              <div class="jp" style="font-size:12.5px;color:var(--text-muted);margin:6px 0;">${c.ex}</div>
+              <div style="font-size:12px;color:var(--gold);background:var(--gold-soft);padding:6px 9px;border-radius:8px;">${c.warn}</div>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+    `;
+  }
+
   function render() {
     const content = $("#content");
     switch (state.view) {
@@ -1317,6 +1417,7 @@
       case "kanji": content.innerHTML = renderKanji(); break;
       case "grammar": content.innerHTML = renderGrammar(); break;
       case "grammar-page": content.innerHTML = renderGrammarPage(state.activeGrammarId); break;
+      case "theory": content.innerHTML = renderTheory(); break;
       case "reading": content.innerHTML = renderReading(); break;
       case "anime": content.innerHTML = renderAnime(); break;
       case "flashcards": content.innerHTML = renderFlashcards(); break;
@@ -1430,6 +1531,9 @@
     $("#grammarPrev")?.addEventListener("click", () => { grammarPage -= 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     $("#grammarNext")?.addEventListener("click", () => { grammarPage += 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     $("[data-goto-gfc]")?.addEventListener("click", () => { state.fcDeck = "grammar"; state.fcFilter = "ALL"; state.fcIndex = 0; state.fcFlipped = false; setView("flashcards"); });
+    $("[data-goto-counters]")?.addEventListener("click", () => { theoryTab = "counters"; counterLvl = "ALL"; setView("theory"); });
+    $$("[data-ttab]").forEach((b) => b.addEventListener("click", () => { theoryTab = b.dataset.ttab; render(); }));
+    $$("[data-clvl]").forEach((b) => b.addEventListener("click", () => { counterLvl = b.dataset.clvl; render(); }));
     $("#toggleGrammarDone")?.addEventListener("click", (e) => {
       const gid = e.currentTarget.dataset.gid;
       if (!state.grammarDone) state.grammarDone = {};
