@@ -1021,50 +1021,6 @@
         `).join("")}
       </div>
 
-      ${d.dialogue && d.dialogue.length ? `
-        <div class="card lesson-section">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <h2 style="margin:0;">Диалог урока: Юу и Маи</h2>
-            <button class="btn-subtle" data-speak-seq="${encodeURIComponent(JSON.stringify(d.dialogue.map((x) => [x[1], x[0]])))}">${ICO.play} Прослушать диалог</button>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            ${d.dialogue.map(([who, jp, ru]) => {
-              const isMai = who === "mai";
-              return `
-                <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);">
-                  <img src="assets/${isMai ? "mai" : "yuu"}.jpg" onerror="this.onerror=null;this.src='assets/${isMai ? "mai" : "yuu"}.svg';" alt="${isMai ? "Маи" : "Юу"}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
-                  <div style="flex:1;min-width:0;">
-                    <div style="font-size:11.5px;font-weight:700;color:var(--rose);">${isMai ? "Маи (マイ)" : "Юу (ユウ)"}</div>
-                    <div class="jp" style="font-size:16px;font-weight:600;">${jp}</div>
-                    <div style="font-size:12.5px;color:var(--text-muted);">${ru}</div>
-                  </div>
-                  <button class="audio-btn" data-speak="${jp}" data-mentor-voice="${who}">${ICO.sound}</button>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </div>
-      ` : ""}
-
-      ${d.vocab && d.vocab.length ? `
-        <div class="card lesson-section" style="padding:0;overflow:hidden;">
-          <div style="padding:14px 18px 8px;"><h2 style="margin:0;">Словарь урока</h2></div>
-          <table class="manga-table">
-            <thead><tr><th>Слово</th><th>Чтение</th><th>Перевод</th><th></th></tr></thead>
-            <tbody>
-              ${d.vocab.map(([w, r, m]) => `
-                <tr>
-                  <td class="jp" style="font-weight:700;font-size:15px;">${w}</td>
-                  <td class="jp" style="color:var(--text-muted);">${r}</td>
-                  <td>${m}</td>
-                  <td style="text-align:right;"><button class="audio-btn" data-speak="${w}">${ICO.sound}</button></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-      ` : ""}
-
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card">
           <h2 style="margin:0 0 8px;font-size:16px;">В разговорной речи и аниме</h2>
