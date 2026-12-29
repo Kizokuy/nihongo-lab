@@ -8,6 +8,7 @@
 
   const defaultState = {
     theme: "light",
+    accent: "rose",
     view: "dashboard",
     mentor: "yuu",
     audioEnabled: false,
@@ -160,7 +161,15 @@
     const mName = curM === "yuu" ? "Юу (ユウ先生)" : "Маи (マイ先生)";
     const chosen = getVoiceForMentor(curM);
     openModal(`
-      <h2 style="margin:0 0 8px;font-family:var(--font-serif);">Настройки озвучки</h2>
+      <h2 style="margin:0 0 10px;font-family:var(--font-serif);">Настройки</h2>
+      <div style="padding:12px 14px;border-radius:10px;background:var(--surface-alt);margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Цвет акцента</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="chip ${state.accent !== "indigo" ? "active" : ""}" data-set-accent="rose">Приглушённый розовый</button>
+          <button type="button" class="chip ${state.accent === "indigo" ? "active" : ""}" data-set-accent="indigo">Сумеречный индиго</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Фон и карточки всегда остаются нейтральными без розового оттенка.</div>
+      </div>
       <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:var(--surface-alt);margin-bottom:14px;cursor:pointer;">
         <span><strong>Включить озвучку</strong><br><small style="color:var(--text-muted);">Когда выключена, кнопки звука скрываются</small></span>
         <input type="checkbox" id="audioEnabledCheck" ${state.audioEnabled ? "checked" : ""} style="width:20px;height:20px;accent-color:var(--rose);" />
@@ -226,6 +235,8 @@
   // Theme
   function applyTheme() {
     document.body.classList.toggle("dark", state.theme === "dark");
+    document.body.classList.toggle("accent-rose", state.accent !== "indigo");
+    document.body.classList.toggle("accent-indigo", state.accent === "indigo");
     document.body.classList.toggle("audio-off", !state.audioEnabled);
     document.body.classList.toggle("no-furigana", !state.showFurigana);
     const fb = $("#furiganaToggleBtn");
@@ -1790,6 +1801,14 @@
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalBackdrop").addEventListener("click", (e) => { if (e.target.id === "modalBackdrop") closeModal(); });
   $("#modalBody").addEventListener("click", (e) => {
+    const ac = e.target.closest("[data-set-accent]");
+    if (ac) {
+      state.accent = ac.dataset.setAccent;
+      applyTheme();
+      save();
+      openVoiceModal();
+      return;
+    }
     const sp = e.target.closest("[data-speak]");
     if (sp) { speak(sp.dataset.speak); return; }
     if (e.target.closest("#kmAnimateBtn")) { animateStrokes(); return; }
@@ -1940,7 +1959,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "29.0";
+  const APP_VERSION = "30.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
