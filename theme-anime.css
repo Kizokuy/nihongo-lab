@@ -1,313 +1,220 @@
-/* Anime Vibes Layer v4 (Shinkai twilight & sakura + manga UI + dedicated lesson page) */
+/* Seinen / Sumi-Noir Theme v5 — restrained, sharper, less bright (GeulSpace layout) */
 :root {
   color-scheme: light;
-  --bg: #f6edf3;
-  --bg-accent-1: rgba(232, 92, 144, 0.20);
-  --bg-accent-2: rgba(94, 124, 224, 0.18);
-  --bg-accent-3: rgba(246, 174, 124, 0.18);
-  --surface: rgba(255, 252, 254, 0.88);
-  --surface-solid: #fffafd;
-  --surface-alt: rgba(245, 234, 243, 0.82);
-  --header-bg: rgba(27, 25, 52, 0.94);
-  --header-text: #f9f3f8;
-  --header-muted: rgba(249, 243, 248, 0.72);
-  --text: #221f35;
-  --text-muted: #5c5775;
-  --border: rgba(68, 56, 108, 0.14);
-  --border-strong: rgba(68, 56, 108, 0.26);
-  --accent: #4c5fd5;
-  --accent-hover: #3b4db8;
-  --accent-soft: rgba(76, 95, 213, 0.13);
-  --vermilion: #d94a7d;
-  --vermilion-soft: rgba(217, 74, 125, 0.15);
-  --gold: #c27824;
-  --gold-soft: rgba(194, 120, 36, 0.15);
-  --ok: #257a5b;
-  --ok-soft: rgba(37, 122, 91, 0.14);
-  --err: #c23656;
-  --err-soft: rgba(194, 54, 86, 0.14);
-  --shadow: 0 12px 32px rgba(48, 36, 86, 0.11), 0 1px 0 rgba(255, 255, 255, 0.75) inset;
-  --shadow-sm: 0 4px 14px rgba(48, 36, 86, 0.08);
-  --radius: 20px;
-  --font: "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Noto Sans JP", "Segoe UI", sans-serif;
+  --bg: #d9d5cc;
+  --bg-accent-1: rgba(34, 38, 44, 0.08);
+  --bg-accent-2: rgba(156, 47, 47, 0.06);
+  --bg-accent-3: rgba(68, 64, 56, 0.07);
+  --surface: rgba(235, 232, 224, 0.94);
+  --surface-solid: #ebe8e0;
+  --surface-alt: rgba(218, 213, 203, 0.85);
+  --header-bg: rgba(18, 19, 22, 0.97);
+  --header-text: #ebe7de;
+  --header-muted: rgba(235, 231, 222, 0.62);
+  --text: #18191c;
+  --text-muted: #525357;
+  --border: rgba(24, 25, 28, 0.16);
+  --border-strong: rgba(24, 25, 28, 0.32);
+  --accent: #2c3540;          /* forged slate steel */
+  --accent-hover: #1e242c;
+  --accent-soft: rgba(44, 53, 64, 0.12);
+  --vermilion: #962f2f;       /* muted hanko crimson */
+  --vermilion-soft: rgba(150, 47, 47, 0.12);
+  --gold: #806436;            /* antique bronze */
+  --gold-soft: rgba(128, 100, 54, 0.14);
+  --ok: #2c5f48;
+  --ok-soft: rgba(44, 95, 72, 0.13);
+  --err: #8f2a32;
+  --err-soft: rgba(143, 42, 50, 0.13);
+  --shadow: 0 8px 24px rgba(15, 16, 18, 0.10), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
+  --shadow-sm: 0 2px 8px rgba(15, 16, 18, 0.08);
+  --radius: 10px;
+  --radius-sm: 7px;
+  --font: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif JP", "Hiragino Mincho ProN", Georgia, serif;
+  --font-kanji: "Noto Serif JP", "Klee One", serif;
 }
 
 body.dark {
   color-scheme: dark;
-  --bg: #0f1021;
-  --bg-accent-1: rgba(255, 118, 168, 0.17);
-  --bg-accent-2: rgba(94, 178, 255, 0.16);
-  --bg-accent-3: rgba(138, 92, 246, 0.14);
-  --surface: rgba(23, 24, 46, 0.86);
-  --surface-solid: #1a1b33;
-  --surface-alt: rgba(34, 36, 66, 0.82);
-  --header-bg: rgba(13, 14, 30, 0.95);
-  --header-text: #f7f1f8;
-  --header-muted: rgba(247, 241, 248, 0.65);
-  --text: #f2eef7;
-  --text-muted: #a6a2c4;
-  --border: rgba(205, 195, 255, 0.13);
-  --border-strong: rgba(205, 195, 255, 0.26);
-  --accent: #7cb4ff;
-  --accent-hover: #9bc7ff;
-  --accent-soft: rgba(124, 180, 255, 0.16);
-  --vermilion: #ff7aa8;
-  --vermilion-soft: rgba(255, 122, 168, 0.18);
-  --gold: #ffd166;
-  --gold-soft: rgba(255, 209, 102, 0.16);
-  --ok: #64d8aa;
-  --ok-soft: rgba(100, 216, 170, 0.15);
-  --err: #ff6b8b;
-  --err-soft: rgba(255, 107, 139, 0.16);
-  --shadow: 0 18px 42px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
-  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.35);
+  --bg: #0e0f12;
+  --bg-accent-1: rgba(156, 47, 47, 0.08);
+  --bg-accent-2: rgba(90, 102, 118, 0.08);
+  --bg-accent-3: rgba(40, 42, 48, 0.12);
+  --surface: rgba(21, 22, 26, 0.94);
+  --surface-solid: #17181c;
+  --surface-alt: rgba(30, 32, 37, 0.90);
+  --header-bg: rgba(11, 12, 14, 0.98);
+  --header-text: #e6e2d8;
+  --header-muted: rgba(230, 226, 216, 0.56);
+  --text: #e5e1d8;
+  --text-muted: #93928c;
+  --border: rgba(220, 216, 206, 0.11);
+  --border-strong: rgba(220, 216, 206, 0.24);
+  --accent: #95a3b3;
+  --accent-hover: #b2becb;
+  --accent-soft: rgba(149, 163, 179, 0.13);
+  --vermilion: #c24b4b;
+  --vermilion-soft: rgba(194, 75, 75, 0.15);
+  --gold: #bfa065;
+  --gold-soft: rgba(191, 160, 101, 0.14);
+  --ok: #5c9e7d;
+  --ok-soft: rgba(92, 158, 125, 0.14);
+  --err: #c9575f;
+  --err-soft: rgba(201, 87, 95, 0.15);
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.52), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.36);
 }
 
+/* Sharper, grounded UI geometry */
+.card, .hero, .lesson-hero, .sensei-banner, .flashcard, .modal {
+  border-radius: 10px !important;
+  backdrop-filter: blur(8px);
+}
+.kana-cell, .kanji-tile, .quiz-opt, .word-chip, .builder-zone, .reading-text, .speech-bubble {
+  border-radius: 8px !important;
+}
+.search-box input { border-radius: 9px !important; }
+.desktop-nav { border-radius: 9px !important; }
+.nav-btn { border-radius: 7px !important; }
+
+/* Restraint brand stamp (solid dried crimson hanko) */
 .brand-mark {
-  background: linear-gradient(135deg, #ff7aa8 0%, #c84b9e 55%, #5b6ee1 100%) !important;
-  box-shadow: 0 4px 14px rgba(232, 92, 144, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.28) inset !important;
+  background: #8f2a2a !important;
+  color: #f2ece3 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16) inset !important;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--vermilion), var(--accent)) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(217, 74, 125, 0.28) !important;
+  background: var(--vermilion) !important;
+  color: #f5f1ea !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  letter-spacing: 0.01em;
 }
-.btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+.btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
-.bar-fill { background: linear-gradient(90deg, var(--vermilion), var(--accent)) !important; }
-.status-dot { background: #ff8fb8 !important; box-shadow: 0 0 10px rgba(255, 143, 184, 0.85) !important; }
+.btn-subtle, .audio-btn { border-radius: 7px !important; }
+.chip { border-radius: 6px !important; }
+.chip.active { background: var(--text) !important; color: var(--surface-solid) !important; border-color: var(--text) !important; }
 
-/* Manga halftone dots on hero */
+.bar { height: 5px !important; border-radius: 2px !important; }
+.bar-fill { background: var(--vermilion) !important; border-radius: 2px !important; }
+
+.status-dot {
+  background: #c24b4b !important;
+  box-shadow: none !important;
+}
+
+/* Subtle manga screentone dots (muted ink) */
+.hero {
+  border: 1px solid var(--border-strong) !important;
+}
 .hero::before {
   background:
-    radial-gradient(circle, var(--vermilion-soft) 1px, transparent 1.5px) 0 0 / 16px 16px,
-    radial-gradient(460px 280px at 96% 10%, var(--vermilion-soft), transparent 65%),
-    radial-gradient(420px 260px at 6% 100%, var(--accent-soft), transparent 60%) !important;
-  opacity: 0.9;
+    radial-gradient(circle, rgba(24, 25, 28, 0.06) 1px, transparent 1.2px) 0 0 / 12px 12px,
+    linear-gradient(120deg, transparent 58%, var(--vermilion-soft) 100%) !important;
+  opacity: 0.85;
 }
-.hero-jp { color: var(--vermilion) !important; text-shadow: 0 6px 24px var(--vermilion-soft); }
-.app-main { position: relative; z-index: 1; }
+body.dark .hero::before {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.04) 1px, transparent 1.2px) 0 0 / 12px 12px,
+    linear-gradient(120deg, transparent 58%, var(--vermilion-soft) 100%) !important;
+}
+.hero-jp {
+  color: var(--text) !important;
+  opacity: 0.22 !important;
+  text-shadow: none !important;
+  border-right: 2px solid var(--vermilion) !important;
+}
 
-/* Sakura-sensei manga speech bubble */
+.eyebrow {
+  border-radius: 4px !important;
+  letter-spacing: 0.1em;
+}
+
+/* Sensei banner — darker editorial card */
+.sensei-avatar {
+  border-radius: 8px !important;
+  background: var(--header-bg) !important;
+  border: 1px solid var(--vermilion) !important;
+  box-shadow: none !important;
+  font-size: 26px !important;
+}
+
 .sensei-banner {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  margin-bottom: 18px;
-  background: var(--surface);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 20px;
+  border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-sm);
 }
-.sensei-avatar {
-  width: 58px;
-  height: 58px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #ff99be 0%, #8a7bff 100%);
-  display: grid;
-  place-items: center;
-  font-size: 30px;
-  flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(217, 74, 125, 0.28);
-  border: 2px solid rgba(255, 255, 255, 0.6);
-}
-.speech-bubble {
-  position: relative;
-  flex: 1;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 11px 15px;
-}
-.speech-bubble::before {
-  content: "";
-  position: absolute;
-  left: -8px;
-  top: 20px;
-  width: 14px;
-  height: 14px;
-  background: var(--surface-alt);
-  border-left: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  transform: rotate(45deg);
-}
 
-/* Rank card */
-.rank-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-.rank-title { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
 .sfx-badge {
-  display: inline-block;
-  font-family: var(--font-serif);
-  font-weight: 700;
-  font-size: 13px;
-  padding: 3px 9px;
-  border-radius: 8px;
-  background: var(--vermilion-soft);
-  color: var(--vermilion);
-  border: 1px dashed var(--vermilion);
-  transform: rotate(-3deg);
+  border-radius: 4px !important;
+  transform: none !important;
+  border: 1px solid var(--vermilion) !important;
+  letter-spacing: 0.06em;
 }
 
-/* Anime Phrase cards */
-.anime-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.14s, border-color 0.15s;
-}
-.anime-card:hover { transform: translateY(-2px); border-color: var(--vermilion); }
 .anime-jp {
-  font-family: var(--font-kanji);
-  font-size: 26px;
-  font-weight: 600;
-  color: var(--vermilion);
-  line-height: 1.25;
-}
-.anime-scene {
-  font-size: 12.5px;
-  color: var(--text-muted);
-  background: var(--surface-alt);
-  padding: 8px 11px;
-  border-radius: 10px;
-  border-left: 3px solid var(--accent);
+  font-family: var(--font-serif) !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
 }
 
-/* Dedicated Lesson Page */
-.lesson-page-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
+.anime-scene {
+  border-radius: 6px !important;
+  border-left: 2px solid var(--vermilion) !important;
 }
+
+.reading-text {
+  border-left: 3px solid var(--vermilion) !important;
+}
+
 .lesson-hero {
-  background: var(--surface);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 22px;
-  padding: 24px 26px;
-  box-shadow: var(--shadow);
-  margin-bottom: 18px;
-  position: relative;
-  overflow: hidden;
+  border: 1px solid var(--border-strong);
 }
 .lesson-hero::after {
-  content: attr(data-jp);
-  position: absolute;
-  right: 18px;
-  bottom: -10px;
-  font-family: var(--font-serif);
-  font-size: 64px;
-  font-weight: 700;
-  color: var(--vermilion-soft);
-  pointer-events: none;
-  user-select: none;
-}
-.lesson-hero h1 { margin: 8px 0 6px; font-family: var(--font-serif); font-size: clamp(22px, 3vw, 28px); }
-.lesson-section { margin-bottom: 16px; }
-.lesson-section h2 {
-  margin: 0 0 12px;
-  font-size: 17px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  color: var(--border) !important;
 }
 
-/* Sentence builder */
-.builder-zone {
-  min-height: 52px;
-  background: var(--surface-alt);
-  border: 2px dashed var(--border-strong);
-  border-radius: 14px;
-  padding: 10px 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin: 10px 0;
-}
-.builder-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.word-chip {
-  font: inherit;
-  font-family: "Noto Sans JP", sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  padding: 8px 13px;
-  border-radius: 11px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.1s, border-color 0.12s;
-}
-.word-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
-.word-chip.used { opacity: 0.35; pointer-events: none; }
-
-/* XP toast */
 .xp-toast {
-  position: fixed;
-  right: 20px;
-  bottom: 78px;
-  z-index: 120;
-  background: linear-gradient(135deg, var(--vermilion), var(--accent));
-  color: #fff;
-  padding: 10px 16px;
-  border-radius: 999px;
-  font-weight: 700;
-  font-size: 13.5px;
-  box-shadow: 0 10px 26px rgba(217, 74, 125, 0.42);
-  animation: toastPop 0.25s ease;
-}
-@keyframes toastPop {
-  from { transform: translateY(14px) scale(0.92); opacity: 0; }
-  to   { transform: translateY(0) scale(1); opacity: 1; }
+  background: var(--header-bg) !important;
+  border: 1px solid var(--vermilion);
+  border-radius: 8px !important;
+  box-shadow: var(--shadow);
 }
 
-/* Sakura petals */
+/* Very subtle drifting ash / dark blossom flecks (barely there, moody) */
 .sakura-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 .sakura-bg span {
   position: absolute;
-  top: -24px;
-  width: 13px;
-  height: 9px;
-  border-radius: 80% 0 80% 0;
-  background: linear-gradient(135deg, rgba(255, 168, 200, 0.78), rgba(242, 116, 162, 0.45));
-  box-shadow: 0 0 8px rgba(255, 150, 190, 0.25);
+  top: -20px;
+  width: 7px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(120, 42, 42, 0.22);
   animation: petalFall linear infinite;
 }
-body.dark .sakura-bg span { background: linear-gradient(135deg, rgba(255, 148, 190, 0.52), rgba(154, 188, 255, 0.28)); }
-.sakura-bg span:nth-child(1) { left: 4%;  animation-duration: 14s; animation-delay: 0s; }
-.sakura-bg span:nth-child(2) { left: 13%; animation-duration: 18s; animation-delay: -5s; }
-.sakura-bg span:nth-child(3) { left: 22%; animation-duration: 15s; animation-delay: -2s; }
-.sakura-bg span:nth-child(4) { left: 33%; animation-duration: 21s; animation-delay: -9s; }
-.sakura-bg span:nth-child(5) { left: 44%; animation-duration: 16s; animation-delay: -4s; }
-.sakura-bg span:nth-child(6) { left: 55%; animation-duration: 19s; animation-delay: -7s; }
-.sakura-bg span:nth-child(7) { left: 66%; animation-duration: 14s; animation-delay: -1s; }
-.sakura-bg span:nth-child(8) { left: 75%; animation-duration: 17s; animation-delay: -11s; }
-.sakura-bg span:nth-child(9) { left: 84%; animation-duration: 22s; animation-delay: -6s; }
-.sakura-bg span:nth-child(10){ left: 93%; animation-duration: 20s; animation-delay: -13s; }
-.sakura-bg span:nth-child(11){ left: 60%; animation-duration: 17s; animation-delay: -3s; }
-.sakura-bg span:nth-child(12){ left: 18%; animation-duration: 23s; animation-delay: -8s; }
+body.dark .sakura-bg span {
+  background: rgba(200, 194, 182, 0.14);
+}
+.sakura-bg span:nth-child(n+7) { display: none; }
+.sakura-bg span:nth-child(1) { left: 9%;  animation-duration: 18s; animation-delay: 0s; }
+.sakura-bg span:nth-child(2) { left: 26%; animation-duration: 24s; animation-delay: -6s; }
+.sakura-bg span:nth-child(3) { left: 45%; animation-duration: 20s; animation-delay: -3s; }
+.sakura-bg span:nth-child(4) { left: 64%; animation-duration: 26s; animation-delay: -11s; }
+.sakura-bg span:nth-child(5) { left: 80%; animation-duration: 22s; animation-delay: -8s; }
+.sakura-bg span:nth-child(6) { left: 91%; animation-duration: 25s; animation-delay: -14s; }
 
 @keyframes petalFall {
   0%   { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
-  10%  { opacity: 0.85; }
-  50%  { transform: translate3d(44px, 52vh, 0) rotate(180deg); opacity: 0.72; }
-  90%  { opacity: 0.5; }
-  100% { transform: translate3d(-26px, 108vh, 0) rotate(360deg); opacity: 0; }
+  12%  { opacity: 0.65; }
+  50%  { transform: translate3d(28px, 50vh, 0) rotate(140deg); opacity: 0.45; }
+  90%  { opacity: 0.3; }
+  100% { transform: translate3d(-16px, 108vh, 0) rotate(260deg); opacity: 0; }
 }
+
+.app-main { position: relative; z-index: 1; }
 
 @media (max-width: 860px) {
   .sensei-banner { flex-direction: column; align-items: flex-start; }
