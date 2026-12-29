@@ -1436,6 +1436,24 @@
           </table>
         </div>
       ` : ""}
+      ${det.rule ? `<div style="font-size:12.5px;color:var(--text-muted);background:var(--surface-alt);padding:8px 11px;border-radius:9px;margin-bottom:12px;"><strong>Как работают большие числа (11+):</strong> ${det.rule}</div>` : ""}
+      ${det.higher && det.higher.length ? `
+        <strong style="font-size:13px;">Важные исключения свыше 10 (11–1000+):</strong>
+        <div style="margin:8px 0 16px;overflow-x:auto;border:1px solid var(--border);border-radius:10px;">
+          <table class="manga-table">
+            <thead><tr><th>№</th><th>Кандзи</th><th>Чтение</th></tr></thead>
+            <tbody>
+              ${det.higher.map(([num, kj, rd, exc]) => `
+                <tr>
+                  <td style="font-weight:600;">${num}</td>
+                  <td class="jp" style="font-weight:700;">${kj}</td>
+                  <td class="jp" style="${exc ? "color:var(--rose);font-weight:700;" : ""}">${rd}${exc ? " *" : ""}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : ""}
       ${det.sentences.length ? `
         <strong style="font-size:13px;">Примеры в предложениях:</strong>
         ${det.sentences.map(([jp, read, ru]) => `
