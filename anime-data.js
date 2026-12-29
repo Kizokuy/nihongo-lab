@@ -1,11 +1,11 @@
 window.NIHONGO_ANIME = {
   ranks: [
-    { xp: 0,    jp: "見習い", romaji: "Minarai",  ru: "Ученик",        badge: "🌱" },
-    { xp: 100,  jp: "旅人",   romaji: "Tabibito", ru: "Путник",        badge: "🎒" },
-    { xp: 250,  jp: "冒険者", romaji: "Boukensha",ru: "Искатель",      badge: "🧭" },
-    { xp: 500,  jp: "侍",     romaji: "Samurai",  ru: "Самурай",       badge: "⚔️" },
-    { xp: 900,  jp: "達人",   romaji: "Tatsujin", ru: "Мастер",        badge: "🌸" },
-    { xp: 1500, jp: "伝説",   romaji: "Densetsu", ru: "Легенда",       badge: "👑" }
+    { xp: 0,    jp: "見習い", romaji: "Minarai",  ru: "Ученик",        badge: "見" },
+    { xp: 100,  jp: "旅人",   romaji: "Tabibito", ru: "Путник",        badge: "旅" },
+    { xp: 250,  jp: "冒険者", romaji: "Boukensha",ru: "Искатель",      badge: "探" },
+    { xp: 500,  jp: "侍",     romaji: "Samurai",  ru: "Самурай",       badge: "侍" },
+    { xp: 900,  jp: "達人",   romaji: "Tatsujin", ru: "Мастер",        badge: "桜" },
+    { xp: 1500, jp: "伝説",   romaji: "Densetsu", ru: "Легенда",       badge: "伝" }
   ],
 
   senseiQuotes: [
