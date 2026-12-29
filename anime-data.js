@@ -10,13 +10,13 @@ window.NIHONGO_ANIME = {
 
   mentors: [
     {
-      id: "ren",
-      name: "Рэн (レン先生)",
-      kanji: "蓮",
+      id: "yuu",
+      name: "Юу (ユウ先生)",
+      kanji: "悠",
       role: "Сэйнэн-наставник · 俺スタイル",
       tag: "Прямой, уверенный, любит слэнг и боевые диалоги.",
-      img: "assets/ren.png",
-      fallback: "assets/ren.svg",
+      img: "assets/yuu.png",
+      fallback: "assets/yuu.svg",
       quotes: [
         { jp: "迷うな。まず声に出して読め。", ru: "Не сомневайся. Сначала прочитай это вслух." },
         { jp: "悪くないな。その調子で行くぞ。", ru: "Неплохо. Продолжай в том же духе." },
@@ -24,13 +24,13 @@ window.NIHONGO_ANIME = {
       ]
     },
     {
-      id: "aki",
-      name: "Аки (アキ先生)",
-      kanji: "秋",
+      id: "mai",
+      name: "Маи (マイ先生)",
+      kanji: "舞",
       role: "Куратор манги · 私スタイル",
       tag: "Сдержанная, проницательная, разбирает нюансы и тон.",
-      img: "assets/aki.png",
-      fallback: "assets/aki.svg",
+      img: "assets/mai.png",
+      fallback: "assets/mai.svg",
       quotes: [
         { jp: "焦らなくていい。言葉の空気を感じてみて。", ru: "Не торопись. Почувствуй атмосферу самих слов." },
         { jp: "いい集中力ね。次の話へ進みましょう。", ru: "Хорошая концентрация. Перейдём к следующей главе." },
