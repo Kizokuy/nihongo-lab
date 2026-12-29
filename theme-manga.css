@@ -1,0 +1,269 @@
+/* Manga-Anime Studio v6.1 — Refined GeulSpace elegance + moody seinen screentone & panels */
+:root {
+  color-scheme: light;
+  --bg: #dfd9cf;
+  --bg-accent-1: rgba(34, 42, 54, 0.10);
+  --bg-accent-2: rgba(154, 48, 48, 0.08);
+  --bg-accent-3: rgba(58, 66, 78, 0.08);
+  --surface: rgba(244, 240, 233, 0.92);
+  --surface-solid: #f1ede5;
+  --surface-alt: rgba(226, 221, 211, 0.80);
+  --header-bg: rgba(19, 21, 26, 0.96);
+  --header-text: #f0ece3;
+  --header-muted: rgba(240, 236, 227, 0.65);
+  --text: #1b1d22;
+  --text-muted: #55575f;
+  --border: rgba(27, 29, 34, 0.14);
+  --border-strong: rgba(27, 29, 34, 0.24);
+  --accent: #2c3847;
+  --accent-hover: #1e2733;
+  --accent-soft: rgba(44, 56, 71, 0.11);
+  --vermilion: #a63434;
+  --vermilion-soft: rgba(166, 52, 52, 0.11);
+  --gold: #8f6b32;
+  --gold-soft: rgba(143, 107, 50, 0.14);
+  --ok: #296348;
+  --ok-soft: rgba(41, 99, 72, 0.13);
+  --err: #9c2d36;
+  --err-soft: rgba(156, 45, 54, 0.13);
+  --shadow: 0 10px 26px rgba(18, 20, 26, 0.09), 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  --shadow-sm: 0 3px 10px rgba(18, 20, 26, 0.07);
+  --radius: 14px;
+  --radius-sm: 9px;
+  --font: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif JP", "Hiragino Mincho ProN", Georgia, serif;
+  --font-kanji: "Noto Serif JP", "Klee One", serif;
+}
+
+body.dark {
+  color-scheme: dark;
+  --bg: #0f1014;
+  --bg-accent-1: rgba(166, 52, 52, 0.10);
+  --bg-accent-2: rgba(96, 114, 138, 0.10);
+  --bg-accent-3: rgba(44, 48, 56, 0.14);
+  --surface: rgba(23, 25, 31, 0.90);
+  --surface-solid: #181a20;
+  --surface-alt: rgba(32, 35, 43, 0.85);
+  --header-bg: rgba(12, 13, 17, 0.96);
+  --header-text: #ece8df;
+  --header-muted: rgba(236, 232, 223, 0.58);
+  --text: #eae6dd;
+  --text-muted: #98999f;
+  --border: rgba(226, 222, 214, 0.12);
+  --border-strong: rgba(226, 222, 214, 0.22);
+  --accent: #9bb0c7;
+  --accent-hover: #b8c9dc;
+  --accent-soft: rgba(155, 176, 199, 0.14);
+  --vermilion: #cc5252;
+  --vermilion-soft: rgba(204, 82, 82, 0.15);
+  --gold: #cca968;
+  --gold-soft: rgba(204, 169, 104, 0.14);
+  --ok: #61ad88;
+  --ok-soft: rgba(97, 173, 136, 0.14);
+  --err: #d45d66;
+  --err-soft: rgba(212, 93, 102, 0.15);
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.30);
+}
+
+/* Soft screentone paper canvas */
+body {
+  background:
+    radial-gradient(circle, rgba(24, 26, 32, 0.038) 1px, transparent 1.2px) 0 0 / 12px 12px,
+    radial-gradient(900px 560px at 8% -4%, var(--bg-accent-1), transparent 60%),
+    radial-gradient(820px 520px at 94% 6%, var(--bg-accent-2), transparent 60%),
+    var(--bg) !important;
+  background-attachment: fixed;
+}
+body.dark {
+  background:
+    radial-gradient(circle, rgba(234, 230, 221, 0.03) 1px, transparent 1.2px) 0 0 / 12px 12px,
+    radial-gradient(900px 560px at 8% -4%, var(--bg-accent-1), transparent 60%),
+    radial-gradient(820px 520px at 94% 6%, var(--bg-accent-2), transparent 60%),
+    var(--bg) !important;
+  background-attachment: fixed;
+}
+
+/* Refined rounded-panel framing (balanced GeulSpace x manga) */
+.card, .hero, .lesson-hero, .sensei-banner, .flashcard, .modal {
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--shadow) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px);
+}
+.kana-cell, .kanji-tile, .quiz-opt, .word-chip, .builder-zone, .reading-text, .speech-bubble {
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--shadow-sm);
+}
+.search-box input {
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+.desktop-nav { border-radius: 10px !important; }
+.nav-btn { border-radius: 8px !important; }
+.nav-btn.active { background: var(--vermilion) !important; color: #f6f2eb !important; }
+
+.brand-mark {
+  background: var(--vermilion) !important;
+  color: #f6f2eb !important;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 10px rgba(166, 52, 52, 0.30) !important;
+}
+
+.btn-primary {
+  background: var(--vermilion) !important;
+  color: #f6f2eb !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  box-shadow: 0 3px 10px rgba(166, 52, 52, 0.24) !important;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 13.5px !important;
+}
+.btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+
+.btn-subtle, .audio-btn {
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 9px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.audio-btn svg, .btn-subtle svg, .btn-primary svg, .ico-inline {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.chip { border: 1px solid var(--border-strong) !important; border-radius: 999px !important; }
+.chip.active { background: var(--text) !important; color: var(--surface-solid) !important; border-color: var(--text) !important; }
+.pill { border-radius: 999px !important; border: 1px solid var(--border) !important; }
+.eyebrow { border-radius: 999px !important; border: 1px solid var(--vermilion-soft) !important; letter-spacing: 0.09em; }
+.bar { height: 6px !important; border-radius: 999px !important; border: 0; }
+.bar-fill { background: linear-gradient(90deg, var(--vermilion), var(--accent)) !important; border-radius: 999px !important; }
+.status-dot { background: var(--vermilion) !important; box-shadow: 0 0 6px var(--vermilion-soft) !important; border-radius: 50% !important; }
+
+/* Subtle anime speedlines accent on hero */
+.hero::before {
+  background:
+    repeating-linear-gradient(-52deg, transparent 0 22px, rgba(24, 26, 32, 0.025) 22px 24px),
+    radial-gradient(460px 260px at 94% 12%, var(--vermilion-soft), transparent 65%) !important;
+}
+body.dark .hero::before {
+  background:
+    repeating-linear-gradient(-52deg, transparent 0 22px, rgba(255, 255, 255, 0.022) 22px 24px),
+    radial-gradient(460px 260px at 94% 12%, var(--vermilion-soft), transparent 65%) !important;
+}
+.hero-jp {
+  color: var(--text) !important;
+  opacity: 0.22 !important;
+  border-right: 2px solid var(--vermilion) !important;
+  text-shadow: none !important;
+}
+
+/* Manga Panel Grid Reader — crisp yet refined */
+.manga-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.manga-panel {
+  position: relative;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 11px;
+  padding: 20px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
+}
+.manga-panel-num {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--text);
+  color: var(--surface-solid);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 10px 0 8px 0;
+  letter-spacing: 0.06em;
+}
+.manga-sfx {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--vermilion);
+  opacity: 0.72;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  user-select: none;
+}
+.manga-speaker {
+  margin-top: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vermilion);
+}
+.manga-bubble {
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 2.05;
+}
+.manga-bubble.no-furigana rt { display: none; }
+.manga-note {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  border-left: 2px solid var(--vermilion);
+  padding-left: 8px;
+}
+
+/* Contraction table */
+.manga-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.manga-table th, .manga-table td { border-bottom: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: middle; }
+.manga-table th { background: var(--surface-alt); color: var(--text-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+.manga-table tr:last-child td { border-bottom: 0; }
+
+.sfx-badge {
+  border-radius: 6px !important;
+  border: 1px solid var(--vermilion) !important;
+  transform: none !important;
+}
+.sensei-avatar {
+  border-radius: 12px !important;
+  background: var(--header-bg) !important;
+  border: 1.5px solid var(--vermilion) !important;
+  box-shadow: none !important;
+  color: #f4efe6 !important;
+  font-family: var(--font-serif);
+  font-weight: 700;
+}
+.anime-jp { font-family: var(--font-serif) !important; color: var(--text) !important; }
+.xp-toast { background: var(--header-bg) !important; border: 1px solid var(--vermilion) !important; border-radius: 10px !important; box-shadow: var(--shadow) !important; }
+.reading-text { border-left: 3px solid var(--vermilion) !important; }
+.sakura-bg { display: none !important; }
+
+@media (max-width: 860px) {
+  .manga-grid { grid-template-columns: 1fr; }
+  .sensei-banner { flex-direction: column; align-items: flex-start; }
+  .speech-bubble::before { display: none; }
+  .lesson-hero::after { display: none; }
+}
