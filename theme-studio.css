@@ -1287,6 +1287,74 @@ body.no-furigana ruby:focus-within rt,
   opacity: 0.7;
 }
 
+/* v24: Auto-update banner (GeulSpace-style) */
+.update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 1200;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 14px;
+  border-radius: 999px;
+  background: var(--surface-solid);
+  border: 1px solid rgba(184, 74, 100, 0.42);
+  box-shadow: 0 12px 30px rgba(18, 20, 32, 0.24);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  animation: revealFade 0.22s ease;
+}
+.update-banner.hidden {
+  display: none;
+}
+.update-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rose);
+  animation: dotPulse 2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+.update-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: var(--rose);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.update-btn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+.update-dismiss {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 5px;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.update-dismiss:hover {
+  color: var(--text);
+  background: var(--surface-alt);
+}
+@media (max-width: 860px) {
+  .update-banner {
+    bottom: calc(var(--tabbar-h) + 14px);
+    max-width: calc(100vw - 24px);
+  }
+}
+
 @media (max-width: 860px) {
   .desktop-nav { display: none; }
   .mobile-tabbar { display: flex; }
