@@ -1,0 +1,142 @@
+/* Anime Vibes Layer (Makoto Shinkai twilight & sakura over GeulSpace layout) */
+:root {
+  color-scheme: light;
+  --bg: #f6eef3;
+  --bg-accent-1: rgba(232, 92, 144, 0.18);
+  --bg-accent-2: rgba(94, 124, 224, 0.17);
+  --bg-accent-3: rgba(246, 174, 124, 0.16);
+  --surface: rgba(255, 252, 254, 0.87);
+  --surface-solid: #fffafd;
+  --surface-alt: rgba(245, 234, 243, 0.80);
+  --header-bg: rgba(27, 25, 52, 0.94);
+  --header-text: #f9f3f8;
+  --header-muted: rgba(249, 243, 248, 0.72);
+  --text: #221f35;
+  --text-muted: #5c5775;
+  --border: rgba(68, 56, 108, 0.14);
+  --border-strong: rgba(68, 56, 108, 0.26);
+  --accent: #4c5fd5;
+  --accent-hover: #3b4db8;
+  --accent-soft: rgba(76, 95, 213, 0.13);
+  --vermilion: #d94a7d;
+  --vermilion-soft: rgba(217, 74, 125, 0.14);
+  --gold: #c27824;
+  --gold-soft: rgba(194, 120, 36, 0.15);
+  --ok: #257a5b;
+  --ok-soft: rgba(37, 122, 91, 0.14);
+  --err: #c23656;
+  --err-soft: rgba(194, 54, 86, 0.14);
+  --shadow: 0 12px 32px rgba(48, 36, 86, 0.11), 0 1px 0 rgba(255, 255, 255, 0.75) inset;
+  --shadow-sm: 0 4px 14px rgba(48, 36, 86, 0.08);
+  --radius: 20px;
+  --font: "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Noto Sans JP", "Segoe UI", sans-serif;
+}
+
+body.dark {
+  color-scheme: dark;
+  --bg: #0f1021;
+  --bg-accent-1: rgba(255, 118, 168, 0.16);
+  --bg-accent-2: rgba(94, 178, 255, 0.15);
+  --bg-accent-3: rgba(138, 92, 246, 0.13);
+  --surface: rgba(23, 24, 46, 0.85);
+  --surface-solid: #1a1b33;
+  --surface-alt: rgba(34, 36, 66, 0.82);
+  --header-bg: rgba(13, 14, 30, 0.94);
+  --header-text: #f7f1f8;
+  --header-muted: rgba(247, 241, 248, 0.65);
+  --text: #f2eef7;
+  --text-muted: #a6a2c4;
+  --border: rgba(205, 195, 255, 0.13);
+  --border-strong: rgba(205, 195, 255, 0.26);
+  --accent: #7cb4ff;
+  --accent-hover: #9bc7ff;
+  --accent-soft: rgba(124, 180, 255, 0.16);
+  --vermilion: #ff7aa8;
+  --vermilion-soft: rgba(255, 122, 168, 0.18);
+  --gold: #ffd166;
+  --gold-soft: rgba(255, 209, 102, 0.16);
+  --ok: #64d8aa;
+  --ok-soft: rgba(100, 216, 170, 0.15);
+  --err: #ff6b8b;
+  --err-soft: rgba(255, 107, 139, 0.16);
+  --shadow: 0 18px 42px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.brand-mark {
+  background: linear-gradient(135deg, #ff7aa8 0%, #c84b9e 55%, #5b6ee1 100%) !important;
+  box-shadow: 0 4px 14px rgba(232, 92, 144, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.28) inset !important;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--vermilion), var(--accent)) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(217, 74, 125, 0.28) !important;
+}
+.btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+
+.bar-fill {
+  background: linear-gradient(90deg, var(--vermilion), var(--accent)) !important;
+}
+
+.status-dot {
+  background: #ff8fb8 !important;
+  box-shadow: 0 0 10px rgba(255, 143, 184, 0.85) !important;
+}
+
+.hero::before {
+  background:
+    radial-gradient(460px 280px at 96% 10%, var(--vermilion-soft), transparent 65%),
+    radial-gradient(420px 260px at 6% 100%, var(--accent-soft), transparent 60%) !important;
+}
+
+.hero-jp {
+  color: var(--vermilion) !important;
+  text-shadow: 0 6px 24px var(--vermilion-soft);
+}
+
+.app-main { position: relative; z-index: 1; }
+
+/* Subtle floating sakura petals */
+.sakura-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.sakura-bg span {
+  position: absolute;
+  top: -24px;
+  width: 13px;
+  height: 9px;
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, rgba(255, 168, 200, 0.78), rgba(242, 116, 162, 0.45));
+  box-shadow: 0 0 8px rgba(255, 150, 190, 0.25);
+  animation: petalFall linear infinite;
+}
+body.dark .sakura-bg span {
+  background: linear-gradient(135deg, rgba(255, 148, 190, 0.50), rgba(154, 188, 255, 0.26));
+}
+.sakura-bg span:nth-child(1) { left: 6%;  animation-duration: 14s; animation-delay: 0s; }
+.sakura-bg span:nth-child(2) { left: 16%; animation-duration: 18s; animation-delay: -5s; }
+.sakura-bg span:nth-child(3) { left: 28%; animation-duration: 15s; animation-delay: -2s; }
+.sakura-bg span:nth-child(4) { left: 40%; animation-duration: 21s; animation-delay: -9s; }
+.sakura-bg span:nth-child(5) { left: 53%; animation-duration: 16s; animation-delay: -4s; }
+.sakura-bg span:nth-child(6) { left: 65%; animation-duration: 19s; animation-delay: -7s; }
+.sakura-bg span:nth-child(7) { left: 76%; animation-duration: 14s; animation-delay: -1s; }
+.sakura-bg span:nth-child(8) { left: 84%; animation-duration: 17s; animation-delay: -11s; }
+.sakura-bg span:nth-child(9) { left: 92%; animation-duration: 22s; animation-delay: -6s; }
+.sakura-bg span:nth-child(10){ left: 48%; animation-duration: 20s; animation-delay: -13s; }
+
+@keyframes petalFall {
+  0%   { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.85; }
+  50%  { transform: translate3d(42px, 52vh, 0) rotate(180deg); opacity: 0.72; }
+  90%  { opacity: 0.5; }
+  100% { transform: translate3d(-24px, 108vh, 0) rotate(360deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sakura-bg { display: none; }
+}
