@@ -1,13 +1,13 @@
-/* Anime Vibes Layer (Makoto Shinkai twilight & sakura over GeulSpace layout) */
+/* Anime Vibes Layer v4 (Shinkai twilight & sakura + manga UI + dedicated lesson page) */
 :root {
   color-scheme: light;
-  --bg: #f6eef3;
-  --bg-accent-1: rgba(232, 92, 144, 0.18);
-  --bg-accent-2: rgba(94, 124, 224, 0.17);
-  --bg-accent-3: rgba(246, 174, 124, 0.16);
-  --surface: rgba(255, 252, 254, 0.87);
+  --bg: #f6edf3;
+  --bg-accent-1: rgba(232, 92, 144, 0.20);
+  --bg-accent-2: rgba(94, 124, 224, 0.18);
+  --bg-accent-3: rgba(246, 174, 124, 0.18);
+  --surface: rgba(255, 252, 254, 0.88);
   --surface-solid: #fffafd;
-  --surface-alt: rgba(245, 234, 243, 0.80);
+  --surface-alt: rgba(245, 234, 243, 0.82);
   --header-bg: rgba(27, 25, 52, 0.94);
   --header-text: #f9f3f8;
   --header-muted: rgba(249, 243, 248, 0.72);
@@ -19,7 +19,7 @@
   --accent-hover: #3b4db8;
   --accent-soft: rgba(76, 95, 213, 0.13);
   --vermilion: #d94a7d;
-  --vermilion-soft: rgba(217, 74, 125, 0.14);
+  --vermilion-soft: rgba(217, 74, 125, 0.15);
   --gold: #c27824;
   --gold-soft: rgba(194, 120, 36, 0.15);
   --ok: #257a5b;
@@ -35,13 +35,13 @@
 body.dark {
   color-scheme: dark;
   --bg: #0f1021;
-  --bg-accent-1: rgba(255, 118, 168, 0.16);
-  --bg-accent-2: rgba(94, 178, 255, 0.15);
-  --bg-accent-3: rgba(138, 92, 246, 0.13);
-  --surface: rgba(23, 24, 46, 0.85);
+  --bg-accent-1: rgba(255, 118, 168, 0.17);
+  --bg-accent-2: rgba(94, 178, 255, 0.16);
+  --bg-accent-3: rgba(138, 92, 246, 0.14);
+  --surface: rgba(23, 24, 46, 0.86);
   --surface-solid: #1a1b33;
   --surface-alt: rgba(34, 36, 66, 0.82);
-  --header-bg: rgba(13, 14, 30, 0.94);
+  --header-bg: rgba(13, 14, 30, 0.95);
   --header-text: #f7f1f8;
   --header-muted: rgba(247, 241, 248, 0.65);
   --text: #f2eef7;
@@ -75,36 +75,208 @@ body.dark {
 }
 .btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
 
-.bar-fill {
-  background: linear-gradient(90deg, var(--vermilion), var(--accent)) !important;
-}
+.bar-fill { background: linear-gradient(90deg, var(--vermilion), var(--accent)) !important; }
+.status-dot { background: #ff8fb8 !important; box-shadow: 0 0 10px rgba(255, 143, 184, 0.85) !important; }
 
-.status-dot {
-  background: #ff8fb8 !important;
-  box-shadow: 0 0 10px rgba(255, 143, 184, 0.85) !important;
-}
-
+/* Manga halftone dots on hero */
 .hero::before {
   background:
+    radial-gradient(circle, var(--vermilion-soft) 1px, transparent 1.5px) 0 0 / 16px 16px,
     radial-gradient(460px 280px at 96% 10%, var(--vermilion-soft), transparent 65%),
     radial-gradient(420px 260px at 6% 100%, var(--accent-soft), transparent 60%) !important;
+  opacity: 0.9;
 }
-
-.hero-jp {
-  color: var(--vermilion) !important;
-  text-shadow: 0 6px 24px var(--vermilion-soft);
-}
-
+.hero-jp { color: var(--vermilion) !important; text-shadow: 0 6px 24px var(--vermilion-soft); }
 .app-main { position: relative; z-index: 1; }
 
-/* Subtle floating sakura petals */
-.sakura-bg {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 0;
+/* Sakura-sensei manga speech bubble */
+.sensei-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
 }
+.sensei-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ff99be 0%, #8a7bff 100%);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(217, 74, 125, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+.speech-bubble {
+  position: relative;
+  flex: 1;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 15px;
+}
+.speech-bubble::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 20px;
+  width: 14px;
+  height: 14px;
+  background: var(--surface-alt);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+
+/* Rank card */
+.rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.rank-title { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.sfx-badge {
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--vermilion-soft);
+  color: var(--vermilion);
+  border: 1px dashed var(--vermilion);
+  transform: rotate(-3deg);
+}
+
+/* Anime Phrase cards */
+.anime-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.14s, border-color 0.15s;
+}
+.anime-card:hover { transform: translateY(-2px); border-color: var(--vermilion); }
+.anime-jp {
+  font-family: var(--font-kanji);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--vermilion);
+  line-height: 1.25;
+}
+.anime-scene {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  padding: 8px 11px;
+  border-radius: 10px;
+  border-left: 3px solid var(--accent);
+}
+
+/* Dedicated Lesson Page */
+.lesson-page-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.lesson-hero {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 24px 26px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.lesson-hero::after {
+  content: attr(data-jp);
+  position: absolute;
+  right: 18px;
+  bottom: -10px;
+  font-family: var(--font-serif);
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--vermilion-soft);
+  pointer-events: none;
+  user-select: none;
+}
+.lesson-hero h1 { margin: 8px 0 6px; font-family: var(--font-serif); font-size: clamp(22px, 3vw, 28px); }
+.lesson-section { margin-bottom: 16px; }
+.lesson-section h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Sentence builder */
+.builder-zone {
+  min-height: 52px;
+  background: var(--surface-alt);
+  border: 2px dashed var(--border-strong);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0;
+}
+.builder-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.word-chip {
+  font: inherit;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.1s, border-color 0.12s;
+}
+.word-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+.word-chip.used { opacity: 0.35; pointer-events: none; }
+
+/* XP toast */
+.xp-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 78px;
+  z-index: 120;
+  background: linear-gradient(135deg, var(--vermilion), var(--accent));
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13.5px;
+  box-shadow: 0 10px 26px rgba(217, 74, 125, 0.42);
+  animation: toastPop 0.25s ease;
+}
+@keyframes toastPop {
+  from { transform: translateY(14px) scale(0.92); opacity: 0; }
+  to   { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* Sakura petals */
+.sakura-bg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 .sakura-bg span {
   position: absolute;
   top: -24px;
@@ -115,28 +287,33 @@ body.dark {
   box-shadow: 0 0 8px rgba(255, 150, 190, 0.25);
   animation: petalFall linear infinite;
 }
-body.dark .sakura-bg span {
-  background: linear-gradient(135deg, rgba(255, 148, 190, 0.50), rgba(154, 188, 255, 0.26));
-}
-.sakura-bg span:nth-child(1) { left: 6%;  animation-duration: 14s; animation-delay: 0s; }
-.sakura-bg span:nth-child(2) { left: 16%; animation-duration: 18s; animation-delay: -5s; }
-.sakura-bg span:nth-child(3) { left: 28%; animation-duration: 15s; animation-delay: -2s; }
-.sakura-bg span:nth-child(4) { left: 40%; animation-duration: 21s; animation-delay: -9s; }
-.sakura-bg span:nth-child(5) { left: 53%; animation-duration: 16s; animation-delay: -4s; }
-.sakura-bg span:nth-child(6) { left: 65%; animation-duration: 19s; animation-delay: -7s; }
-.sakura-bg span:nth-child(7) { left: 76%; animation-duration: 14s; animation-delay: -1s; }
-.sakura-bg span:nth-child(8) { left: 84%; animation-duration: 17s; animation-delay: -11s; }
-.sakura-bg span:nth-child(9) { left: 92%; animation-duration: 22s; animation-delay: -6s; }
-.sakura-bg span:nth-child(10){ left: 48%; animation-duration: 20s; animation-delay: -13s; }
+body.dark .sakura-bg span { background: linear-gradient(135deg, rgba(255, 148, 190, 0.52), rgba(154, 188, 255, 0.28)); }
+.sakura-bg span:nth-child(1) { left: 4%;  animation-duration: 14s; animation-delay: 0s; }
+.sakura-bg span:nth-child(2) { left: 13%; animation-duration: 18s; animation-delay: -5s; }
+.sakura-bg span:nth-child(3) { left: 22%; animation-duration: 15s; animation-delay: -2s; }
+.sakura-bg span:nth-child(4) { left: 33%; animation-duration: 21s; animation-delay: -9s; }
+.sakura-bg span:nth-child(5) { left: 44%; animation-duration: 16s; animation-delay: -4s; }
+.sakura-bg span:nth-child(6) { left: 55%; animation-duration: 19s; animation-delay: -7s; }
+.sakura-bg span:nth-child(7) { left: 66%; animation-duration: 14s; animation-delay: -1s; }
+.sakura-bg span:nth-child(8) { left: 75%; animation-duration: 17s; animation-delay: -11s; }
+.sakura-bg span:nth-child(9) { left: 84%; animation-duration: 22s; animation-delay: -6s; }
+.sakura-bg span:nth-child(10){ left: 93%; animation-duration: 20s; animation-delay: -13s; }
+.sakura-bg span:nth-child(11){ left: 60%; animation-duration: 17s; animation-delay: -3s; }
+.sakura-bg span:nth-child(12){ left: 18%; animation-duration: 23s; animation-delay: -8s; }
 
 @keyframes petalFall {
   0%   { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 0; }
   10%  { opacity: 0.85; }
-  50%  { transform: translate3d(42px, 52vh, 0) rotate(180deg); opacity: 0.72; }
+  50%  { transform: translate3d(44px, 52vh, 0) rotate(180deg); opacity: 0.72; }
   90%  { opacity: 0.5; }
-  100% { transform: translate3d(-24px, 108vh, 0) rotate(360deg); opacity: 0; }
+  100% { transform: translate3d(-26px, 108vh, 0) rotate(360deg); opacity: 0; }
 }
 
+@media (max-width: 860px) {
+  .sensei-banner { flex-direction: column; align-items: flex-start; }
+  .speech-bubble::before { display: none; }
+  .lesson-hero::after { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .sakura-bg { display: none; }
 }
