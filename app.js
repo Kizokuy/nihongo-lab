@@ -381,7 +381,7 @@
 
       <div class="grid-4" style="margin-bottom:22px;">
         <div class="card stat-card"><strong>${lessonsDone} / ${DATA.lessons.length}</strong><span>Уроков пройдено</span></div>
-        <div class="card stat-card"><strong>${kanjiDone} / ${DATA.kanji.length}</strong><span>Кандзи выучено</span></div>
+        <div class="card stat-card"><strong>${kanjiDone} / 2 136</strong><span>Кандзи выучено (дзёё)</span></div>
         <div class="card stat-card"><strong>${readDone} / ${DATA.readings.length}</strong><span>Текстов прочитано</span></div>
         <div class="card stat-card"><strong>${animeDone} / ${ANIME.phrases.length}</strong><span>Аниме-фраз в копилке</span></div>
       </div>
@@ -1940,7 +1940,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "27.0";
+  const APP_VERSION = "28.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
