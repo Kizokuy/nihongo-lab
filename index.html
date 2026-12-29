@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihongo Lab — Японский с 0 до N1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-mark">日</span>
+        <div class="brand-text">
+          <strong>Nihongo Lab</strong>
+          <small>С 0 до N1</small>
+        </div>
+        <button class="icon-btn mobile-close" id="closeSidebar" aria-label="Закрыть меню">✕</button>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-ico">🗺️</span><span>Дорожная карта</span>
+        </button>
+        <button class="nav-item" data-view="kana">
+          <span class="nav-ico">あ</span><span>Азбуки (Кана)</span>
+        </button>
+        <button class="nav-item" data-view="lessons">
+          <span class="nav-ico">📚</span><span>Уроки</span>
+        </button>
+        <button class="nav-item" data-view="kanji">
+          <span class="nav-ico">漢</span><span>Иероглифы</span>
+        </button>
+        <button class="nav-item" data-view="grammar">
+          <span class="nav-ico">🧩</span><span>Грамматика</span>
+        </button>
+        <button class="nav-item" data-view="reading">
+          <span class="nav-ico">📖</span><span>Тексты и чтение</span>
+        </button>
+        <button class="nav-item" data-view="flashcards">
+          <span class="nav-ico">🗂️</span><span>Карточки слов</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="progress-mini">
+          <div class="progress-mini-head">
+            <span>Общий прогресс</span>
+            <strong id="sidebarProgressPct">0%</strong>
+          </div>
+          <div class="bar"><div class="bar-fill" id="sidebarProgressBar" style="width:0%"></div></div>
+        </div>
+        <button class="btn-subtle" id="themeToggle">🌙 Тёмная тема</button>
+      </div>
+    </aside>
+
+    <!-- Main area -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" id="openSidebar" aria-label="Открыть меню">☰</button>
+        <div class="search-box">
+          <span class="search-ico">🔍</span>
+          <input
+            type="search"
+            id="globalSearch"
+            placeholder="Найти всё: кандзи, слово, грамматику, урок, текст..."
+            autocomplete="off"
+          />
+          <div class="search-results hidden" id="searchResults"></div>
+        </div>
+        <div class="topbar-meta">
+          <span class="pill" id="streakBadge">🔥 0 пройдено</span>
+        </div>
+      </header>
+
+      <main class="content" id="content">
+        <!-- Views rendered by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Kanji / Detail Modal -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" id="modalCard">
+      <button class="icon-btn modal-close" id="modalClose" aria-label="Закрыть">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="extra-content.js"></script>
+  <script src="lessons-n5.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
