@@ -318,15 +318,15 @@
           ${activeMentor ? `<img src="${activeMentor.img}" onerror="this.onerror=null;this.src='${activeMentor.fallback}';" alt="${activeMentor.name}" />` : "悠"}
         </div>
         <div class="speech-bubble">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13px;color:var(--rose);">${activeMentor ? activeMentor.name : "Наставник"}</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <span class="vn-nameplate">${activeMentor ? activeMentor.name : "Наставник"}</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="audio-btn" data-open-voice="1">Голос</button>
               <button class="audio-btn" data-speak="${quote.jp}">${ICO.sound} Послушать</button>
             </div>
           </div>
-          <div class="jp" style="font-weight:700;font-size:16px;margin-top:3px;">${quote.jp}</div>
-          <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${quote.ru}</div>
+          <div class="jp" style="font-weight:700;font-size:17px;margin-top:4px;">${quote.jp}</div>
+          <div style="font-size:13.5px;color:rgba(240,238,244,0.74);margin-top:3px;">${quote.ru}</div>
         </div>
       </div>
 
@@ -529,15 +529,16 @@
       <div class="sensei-banner">
         ${(() => {
           const mentors = ANIME.mentors || [];
-          const m = mentors.find((x) => x.id === state.mentor) || mentors[0];
+          // Alternate mentors automatically from lesson to lesson!
+          const m = mentors.length ? mentors[Math.abs(idx) % mentors.length] : null;
           const tip = m && m.id === "mai"
-            ? "Сначала улови смысл всей фразы, затем разбери частицы. Озвучивай каждый пример и проверь себя ниже."
-            : "Не зубри в тишине — читай каждый пример вслух. Потом собери фразу и закрой мини-тест.";
+            ? "Сначала улови смысл всей фразы, затем разбери частицы. Пройди диалог, словарь и проверь себя ниже."
+            : "Не зубри в тишине — читай примеры и диалог вслух. Потом собери фразу и закрой мини-тест.";
           return `
             <div class="sensei-avatar">${m ? `<img src="${m.img}" onerror="this.onerror=null;this.src='${m.fallback}';" alt="${m.name}" />` : "悠"}</div>
             <div class="speech-bubble">
-              <strong style="font-size:13px;color:var(--vermilion);">Совет · ${m ? m.name : "Наставник"}</strong>
-              <div style="font-size:13.5px;margin-top:2px;">${tip}</div>
+              <div style="margin-bottom:6px;"><span class="vn-nameplate">Совет · ${m ? m.name : "Наставник"}</span></div>
+              <div style="font-size:14.5px;color:#f0eef4;line-height:1.55;">${tip}</div>
             </div>
           `;
         })()}
