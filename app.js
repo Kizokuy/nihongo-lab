@@ -7,6 +7,7 @@
   const defaultState = {
     theme: "light",
     view: "dashboard",
+    mentor: "ren",
     activeLessonId: null,
     xp: 0,
     lessonsDone: {},
@@ -162,15 +163,36 @@
     const readDone = Object.values(state.readingsDone).filter(Boolean).length;
     const animeDone = Object.values(state.animeLearned).filter(Boolean).length;
     const { cur, next, pct } = getRank(state.xp || 0);
-    const quote = ANIME.senseiQuotes[new Date().getDate() % Math.max(1, ANIME.senseiQuotes.length)] || { jp: "がんばろう！", ru: "Вперёд!" };
+    const mentors = ANIME.mentors || [];
+    const activeMentor = mentors.find((m) => m.id === state.mentor) || mentors[0];
+    const qList = activeMentor ? activeMentor.quotes : (ANIME.senseiQuotes || []);
+    const quote = qList[new Date().getDate() % Math.max(1, qList.length)] || { jp: "がんばろう！", ru: "Вперёд!" };
     const daily = ANIME.phrases[new Date().getDate() % Math.max(1, ANIME.phrases.length)];
 
     return `
+      <div class="poster-bar"><span>MENTOR SELECT ·  наставник</span></div>
+      ${mentors.length ? `
+        <div class="mentor-duo">
+          ${mentors.map((m) => `
+            <button class="mentor-card ${activeMentor && activeMentor.id === m.id ? "active" : ""}" data-mentor="${m.id}">
+              <div class="mentor-thumb"><img src="${m.img}" onerror="this.onerror=null;this.src='${m.fallback}';" alt="${m.name}" /></div>
+              <div>
+                <div class="mentor-name">${m.name}</div>
+                <div class="mentor-role">${m.role}</div>
+                <div class="mentor-tag">${m.tag}</div>
+              </div>
+            </button>
+          `).join("")}
+        </div>
+      ` : ""}
+
       <div class="sensei-banner">
-        <div class="sensei-avatar" title="Сакура-сэнсэй">桜</div>
+        <div class="sensei-avatar" title="${activeMentor ? activeMentor.name : "Наставник"}">
+          ${activeMentor ? `<img src="${activeMentor.img}" onerror="this.onerror=null;this.src='${activeMentor.fallback}';" alt="${activeMentor.name}" />` : "蓮"}
+        </div>
         <div class="speech-bubble">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13px;color:var(--vermilion);">桜先生 · Сакура-сэнсэй</strong>
+            <strong style="font-size:13px;color:var(--vermilion);">${activeMentor ? activeMentor.name : "Наставник"}</strong>
             <button class="audio-btn" data-speak="${quote.jp}">${ICO.sound} Послушать</button>
           </div>
           <div class="jp" style="font-weight:700;font-size:16px;margin-top:2px;">${quote.jp}</div>
@@ -389,11 +411,20 @@
       </div>
 
       <div class="sensei-banner">
-        <div class="sensei-avatar">桜</div>
-        <div class="speech-bubble">
-          <strong style="font-size:13px;color:var(--vermilion);">Совет от Сакуры-сэнсэй</strong>
-          <div style="font-size:13.5px;margin-top:2px;">Прочитай каждый пример вслух хотя бы 2 раза, а потом собери фразу и пройди мини-тест — за урок можно получить XP!</div>
-        </div>
+        ${(() => {
+          const mentors = ANIME.mentors || [];
+          const m = mentors.find((x) => x.id === state.mentor) || mentors[0];
+          const tip = m && m.id === "aki"
+            ? "Сначала улови смысл всей фразы, затем разбери частицы. Озвучивай каждый пример и проверь себя ниже."
+            : "Не зубри в тишине — читай каждый пример вслух. Потом собери фразу и закрой мини-тест.";
+          return `
+            <div class="sensei-avatar">${m ? `<img src="${m.img}" onerror="this.onerror=null;this.src='${m.fallback}';" alt="${m.name}" />` : "蓮"}</div>
+            <div class="speech-bubble">
+              <strong style="font-size:13px;color:var(--vermilion);">Совет · ${m ? m.name : "Наставник"}</strong>
+              <div style="font-size:13.5px;margin-top:2px;">${tip}</div>
+            </div>
+          `;
+        })()}
       </div>
 
       <div class="grid-2" style="margin-bottom:16px;">
@@ -773,6 +804,11 @@
 
   function bindViewEvents() {
     $$("[data-goto]").forEach((el) => el.addEventListener("click", () => setView(el.dataset.goto)));
+    $$("[data-mentor]").forEach((el) => el.addEventListener("click", () => {
+      state.mentor = el.dataset.mentor;
+      save();
+      render();
+    }));
     $$("[data-open-lesson]").forEach((el) => el.addEventListener("click", () => {
       resetBuilder();
       setView("lesson", el.dataset.openLesson);
