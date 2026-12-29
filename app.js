@@ -103,9 +103,33 @@
     return u;
   }
 
+  // Lightweight pre-rendered MP3 audio clips for mentor phrases (works on all devices)
+  const AUDIO_CLIPS = {
+    "迷うな。まず声に出して読め。": "assets/audio/yuu_1.mp3",
+    "悪くないな。その調子で行くぞ。": "assets/audio/yuu_2.mp3",
+    "毎日十分でも、それが一番強い。": "assets/audio/yuu_3.mp3",
+    "焦らなくていい。言葉の空気を感じてみて。": "assets/audio/mai_1.mp3",
+    "いい集中力ね。次の話へ進みましょう。": "assets/audio/mai_2.mp3",
+    "間違いは、ちゃんと前に進んでいる証拠よ。": "assets/audio/mai_3.mp3"
+  };
+  let activeAudio = null;
+
   function speak(text, mentorId = state.mentor || "yuu") {
+    if (activeAudio) {
+      activeAudio.pause();
+      activeAudio = null;
+    }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    const clip = AUDIO_CLIPS[text];
+    if (clip) {
+      const a = new Audio(clip + "?v=8.3");
+      activeAudio = a;
+      a.play().catch(() => {
+        if ("speechSynthesis" in window) window.speechSynthesis.speak(createUtterance(text, mentorId));
+      });
+      return;
+    }
     if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
     window.speechSynthesis.speak(createUtterance(text, mentorId));
   }
 
