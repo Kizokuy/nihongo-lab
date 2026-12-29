@@ -525,6 +525,50 @@
         })()}
       </div>
 
+      ${d.dialogue && d.dialogue.length ? `
+        <div class="card lesson-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <h2 style="margin:0;">Диалог урока: Юу и Маи</h2>
+            <button class="btn-subtle" data-speak-seq="${encodeURIComponent(JSON.stringify(d.dialogue.map((x) => [x[1], x[0]])))}">${ICO.play} Прослушать диалог</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${d.dialogue.map(([who, jp, ru]) => {
+              const isMai = who === "mai";
+              return `
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);">
+                  <img src="assets/${isMai ? "mai" : "yuu"}.jpg" onerror="this.onerror=null;this.src='assets/${isMai ? "mai" : "yuu"}.svg';" alt="${isMai ? "Маи" : "Юу"}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11.5px;font-weight:700;color:var(--rose);">${isMai ? "Маи (マイ)" : "Юу (ユウ)"}</div>
+                    <div class="jp" style="font-size:16px;font-weight:600;">${jp}</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);">${ru}</div>
+                  </div>
+                  <button class="audio-btn" data-speak="${jp}" data-mentor-voice="${who}">${ICO.sound}</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : ""}
+
+      ${d.vocab && d.vocab.length ? `
+        <div class="card lesson-section" style="padding:0;overflow:hidden;">
+          <div style="padding:14px 18px 8px;"><h2 style="margin:0;">Словарь урока</h2></div>
+          <table class="manga-table">
+            <thead><tr><th>Слово</th><th>Чтение</th><th>Перевод</th><th></th></tr></thead>
+            <tbody>
+              ${d.vocab.map(([w, r, m]) => `
+                <tr>
+                  <td class="jp" style="font-weight:700;font-size:15px;">${w}</td>
+                  <td class="jp" style="color:var(--text-muted);">${r}</td>
+                  <td>${m}</td>
+                  <td style="text-align:right;"><button class="audio-btn" data-speak="${w}">${ICO.sound}</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : ""}
+
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card lesson-section">
           <h2>Теория</h2>
@@ -599,8 +643,26 @@
     `;
   }
 
-  // Kanji
+  // Kanji with Pagination + Full 2,136 Joyo Kanji live loader (KANJIDIC2 via kanjiapi.dev)
   const kanjiApiCache = {};
+  let joyoList = null;
+  let joyoLoading = false;
+  let kanjiPage = 1;
+  const KANJI_PER_PAGE = 60;
+
+  async function ensureJoyoList() {
+    if (joyoList || joyoLoading) return;
+    joyoLoading = true;
+    try {
+      const r = await fetch("https://kanjiapi.dev/v1/kanji/joyo");
+      if (r.ok) {
+        joyoList = await r.json();
+        if (state.view === "kanji") render();
+      }
+    } catch {}
+    joyoLoading = false;
+  }
+
   async function fetchKanjiExtra(ch) {
     if (kanjiApiCache[ch]) return kanjiApiCache[ch];
     try {
@@ -615,13 +677,29 @@
   }
 
   function renderKanji() {
-    const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
-    const items = DATA.kanji.filter((k) => state.kanjiFilter === "ALL" || k.l === state.kanjiFilter);
+    const levels = ["ALL", "JOYO", "N5", "N4", "N3", "N2", "N1"];
+    let items = [];
+    if (state.kanjiFilter === "JOYO") {
+      if (!joyoList) {
+        ensureJoyoList();
+      } else {
+        const localMap = new Map(DATA.kanji.map((k) => [k.c, k]));
+        items = joyoList.map((ch) => localMap.get(ch) || { c: ch, l: "JOYO", m: "KANJIDIC2" });
+      }
+    } else {
+      items = DATA.kanji.filter((k) => state.kanjiFilter === "ALL" || k.l === state.kanjiFilter);
+    }
+
+    const totalPages = Math.max(1, Math.ceil(items.length / KANJI_PER_PAGE));
+    if (kanjiPage > totalPages) kanjiPage = totalPages;
+    if (kanjiPage < 1) kanjiPage = 1;
+    const slice = items.slice((kanjiPage - 1) * KANJI_PER_PAGE, kanjiPage * KANJI_PER_PAGE);
+
     return `
       <div class="page-head">
         <div>
           <h1>Иероглифы (漢字)</h1>
-          <p>${DATA.kanji.length} офлайн-кандзи с русскими значениями + живая подгрузка деталей из открытой базы KANJIDIC2 (kanjiapi.dev)</p>
+          <p>${DATA.kanji.length} офлайн-кандзи с русским переводом · вкладка «Все 2 136 дзёё» подгружает полную открытую базу KANJIDIC2</p>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <input id="kanjiLookupInput" placeholder="Любой кандзи (напр. 侍)" maxlength="1" style="width:165px;padding:7px 10px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;" />
@@ -629,17 +707,31 @@
         </div>
       </div>
       <div class="chips">
-        ${levels.map((lv) => `<button class="chip ${state.kanjiFilter === lv ? "active" : ""}" data-klvl="${lv}">${lv === "ALL" ? "Все (" + DATA.kanji.length + ")" : lv}</button>`).join("")}
+        ${levels.map((lv) => {
+          const label = lv === "ALL" ? `Наши (${DATA.kanji.length})` : (lv === "JOYO" ? `Все дзёё (${joyoList ? joyoList.length : "2 136"})` : lv);
+          return `<button class="chip ${state.kanjiFilter === lv ? "active" : ""}" data-klvl="${lv}">${label}</button>`;
+        }).join("")}
       </div>
-      <div class="kanji-grid">
-        ${items.map((k) => `
-          <div class="kanji-tile ${state.kanjiLearned[k.c] ? "learned" : ""}" data-kanji="${k.c}">
-            <span class="kanji-lvl">${k.l}</span>
-            <div class="kanji-glyph">${k.c}</div>
-            <div class="kanji-mean">${k.m}</div>
+      ${state.kanjiFilter === "JOYO" && !joyoList ? `
+        <div class="card" style="text-align:center;color:var(--text-muted);">Загружаю все 2 136 дзёё-кандзи из KANJIDIC2…</div>
+      ` : `
+        <div class="kanji-grid">
+          ${slice.map((k) => `
+            <div class="kanji-tile ${state.kanjiLearned[k.c] ? "learned" : ""}" data-kanji="${k.c}">
+              <span class="kanji-lvl">${k.l === "JOYO" ? "常" : k.l}</span>
+              <div class="kanji-glyph">${k.c}</div>
+              <div class="kanji-mean">${k.m}</div>
+            </div>
+          `).join("")}
+        </div>
+        ${totalPages > 1 ? `
+          <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;">
+            <button class="btn-subtle" id="kanjiPrev" ${kanjiPage <= 1 ? "disabled" : ""}>← Назад</button>
+            <span class="pill">Стр. ${kanjiPage} из ${totalPages} (${items.length} шт.)</span>
+            <button class="btn-subtle" id="kanjiNext" ${kanjiPage >= totalPages ? "disabled" : ""}>Вперёд →</button>
           </div>
-        `).join("")}
-      </div>
+        ` : ""}
+      `}
     `;
   }
 
@@ -793,6 +885,50 @@
           </div>
         `).join("")}
       </div>
+
+      ${d.dialogue && d.dialogue.length ? `
+        <div class="card lesson-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <h2 style="margin:0;">Диалог урока: Юу и Маи</h2>
+            <button class="btn-subtle" data-speak-seq="${encodeURIComponent(JSON.stringify(d.dialogue.map((x) => [x[1], x[0]])))}">${ICO.play} Прослушать диалог</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${d.dialogue.map(([who, jp, ru]) => {
+              const isMai = who === "mai";
+              return `
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-alt);">
+                  <img src="assets/${isMai ? "mai" : "yuu"}.jpg" onerror="this.onerror=null;this.src='assets/${isMai ? "mai" : "yuu"}.svg';" alt="${isMai ? "Маи" : "Юу"}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11.5px;font-weight:700;color:var(--rose);">${isMai ? "Маи (マイ)" : "Юу (ユウ)"}</div>
+                    <div class="jp" style="font-size:16px;font-weight:600;">${jp}</div>
+                    <div style="font-size:12.5px;color:var(--text-muted);">${ru}</div>
+                  </div>
+                  <button class="audio-btn" data-speak="${jp}" data-mentor-voice="${who}">${ICO.sound}</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : ""}
+
+      ${d.vocab && d.vocab.length ? `
+        <div class="card lesson-section" style="padding:0;overflow:hidden;">
+          <div style="padding:14px 18px 8px;"><h2 style="margin:0;">Словарь урока</h2></div>
+          <table class="manga-table">
+            <thead><tr><th>Слово</th><th>Чтение</th><th>Перевод</th><th></th></tr></thead>
+            <tbody>
+              ${d.vocab.map(([w, r, m]) => `
+                <tr>
+                  <td class="jp" style="font-weight:700;font-size:15px;">${w}</td>
+                  <td class="jp" style="color:var(--text-muted);">${r}</td>
+                  <td>${m}</td>
+                  <td style="text-align:right;"><button class="audio-btn" data-speak="${w}">${ICO.sound}</button></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : ""}
 
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card">
@@ -1081,7 +1217,15 @@
     $$("[data-open-voice]").forEach((el) => el.addEventListener("click", () => openVoiceModal()));
     $$("[data-speak]").forEach((el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
-      speak(el.dataset.speak);
+      speak(el.dataset.speak, el.dataset.mentorVoice || state.mentor || "yuu");
+    }));
+    $$("[data-speak-seq]").forEach((el) => el.addEventListener("click", () => {
+      try {
+        const pairs = JSON.parse(decodeURIComponent(el.dataset.speakSeq));
+        if (!("speechSynthesis" in window) || !pairs.length) return;
+        window.speechSynthesis.cancel();
+        pairs.forEach(([txt, who]) => window.speechSynthesis.speak(createUtterance(txt, who)));
+      } catch {}
     }));
     $("#playAllExamples")?.addEventListener("click", (e) => {
       try { speakSequence(JSON.parse(decodeURIComponent(e.currentTarget.dataset.all))); } catch {}
@@ -1154,7 +1298,9 @@
     });
 
     // Kanji
-    $$("[data-klvl]").forEach((b) => b.addEventListener("click", () => { state.kanjiFilter = b.dataset.klvl; save(); render(); }));
+    $$("[data-klvl]").forEach((b) => b.addEventListener("click", () => { state.kanjiFilter = b.dataset.klvl; kanjiPage = 1; save(); render(); }));
+    $("#kanjiPrev")?.addEventListener("click", () => { kanjiPage -= 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    $("#kanjiNext")?.addEventListener("click", () => { kanjiPage += 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     $$("[data-kanji]").forEach((t) => t.addEventListener("click", () => openKanjiModal(t.dataset.kanji)));
     $("#kanjiLookupBtn")?.addEventListener("click", () => {
       const val = ($("#kanjiLookupInput")?.value || "").trim();
