@@ -63,7 +63,7 @@
 
   // XP & Ranks
   function getRank(xp) {
-    let cur = ANIME.ranks[0] || { xp: 0, jp: "見習い", ru: "Ученик", badge: "🌱" };
+    let cur = ANIME.ranks[0] || { xp: 0, jp: "見習い", ru: "Ученик", badge: "見" };
     let next = null;
     for (let i = 0; i < ANIME.ranks.length; i++) {
       if (xp >= ANIME.ranks[i].xp) {
@@ -89,7 +89,7 @@
     if (!amount) return;
     state.xp = (state.xp || 0) + amount;
     save();
-    showToast(`+${amount} XP ${label ? "· " + label : "🌸"}`);
+    showToast(`+${amount} XP ${label ? "· " + label : "桜"}`);
   }
 
   function updateRankUI() {
@@ -160,11 +160,11 @@
 
     return `
       <div class="sensei-banner">
-        <div class="sensei-avatar" title="Сакура-сэнсэй">🌸</div>
+        <div class="sensei-avatar" title="Сакура-сэнсэй">桜</div>
         <div class="speech-bubble">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong style="font-size:13px;color:var(--vermilion);">桜先生 · Сакура-сэнсэй</strong>
-            <button class="audio-btn" data-speak="${quote.jp}">🔊 Послушать</button>
+            <button class="audio-btn" data-speak="${quote.jp}">音 Послушать</button>
           </div>
           <div class="jp" style="font-weight:700;font-size:16px;margin-top:2px;">${quote.jp}</div>
           <div style="font-size:13px;color:var(--text-muted);">${quote.ru}</div>
@@ -178,7 +178,7 @@
           <p>Уроки открываются на отдельных страницах с практикой, озвучкой и сборкой фраз. Копи XP, открывай ранги, читай тексты с фуриганой и учи живые выражения из аниме.</p>
           <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
             <button class="btn-primary" data-goto="lessons">Открыть уроки</button>
-            <button class="btn-subtle" data-goto="anime">🌸 Аниме-додзё</button>
+            <button class="btn-subtle" data-goto="anime">桜 Аниме-додзё</button>
             <button class="btn-subtle" data-goto="reading">Тексты и чтение</button>
           </div>
         </div>
@@ -204,10 +204,10 @@
             <span class="sfx-badge">今日の一言 · Фраза дня</span>
             <div class="anime-jp" style="margin-top:8px;">${daily.jp}</div>
             <div style="font-size:14px;font-weight:600;">${daily.meaning} <span style="color:var(--text-muted);font-weight:400;">(${daily.reading})</span></div>
-            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">🎬 ${daily.scene}</div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">${daily.scene}</div>
           </div>
           <div style="display:flex;gap:8px;">
-            <button class="audio-btn" data-speak="${daily.jp}">🔊 Озвучить</button>
+            <button class="audio-btn" data-speak="${daily.jp}">音 Озвучить</button>
             <button class="btn-subtle" data-goto="anime">Все фразы →</button>
           </div>
         </div>
@@ -232,13 +232,13 @@
           <div class="card stage-card" data-goto="${s.targetView}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <span class="pill ${s.badge}">${s.level === "0" ? "Этап 0" : "JLPT " + s.level}</span>
-              <span style="font-size:12px;color:var(--text-muted);">⏱ ${s.duration}</span>
+              <span style="font-size:12px;color:var(--text-muted);">${s.duration}</span>
             </div>
             <h3>${s.title}</h3>
             <p style="margin:0;font-size:13px;color:var(--text-muted);">${s.summary}</p>
             <div class="stage-meta">
               <span>漢 Кандзи: <strong>${s.kanjiTarget}</strong></span>
-              <span>📚 Лексика: <strong>${s.vocabTarget}</strong></span>
+              <span>Лексика: <strong>${s.vocabTarget}</strong></span>
             </div>
           </div>
         `).join("")}
@@ -270,7 +270,7 @@
           <h1>Азбуки: Хирагана и Катакана</h1>
           <p>Нажимай на любой знак, чтобы услышать произношение</p>
         </div>
-        <button class="btn-subtle" id="toggleRomaji">${state.showRomaji ? "🙈 Скрыть ромадзи" : "👁 Показать ромадзи"}</button>
+        <button class="btn-subtle" id="toggleRomaji">${state.showRomaji ? "Скрыть ромадзи" : "Показать ромадзи"}</button>
       </div>
       <div class="chips">
         <button class="chip ${state.kanaTab === "hiragana" ? "active" : ""}" data-ktab="hiragana">Хирагана (ひらがな)</button>
@@ -300,7 +300,7 @@
           ${quizItem.options.map((opt) => `<button class="quiz-opt" data-qopt="${opt}">${opt}</button>`).join("")}
         </div>
         <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-          <button class="btn-subtle" data-speak="${quizItem.char}">🔊 Озвучить</button>
+          <button class="btn-subtle" data-speak="${quizItem.char}">音 Озвучить</button>
           <button class="btn-primary" id="nextQuiz">Следующий знак →</button>
         </div>
       </div>
@@ -382,7 +382,7 @@
       </div>
 
       <div class="sensei-banner">
-        <div class="sensei-avatar">🌸</div>
+        <div class="sensei-avatar">桜</div>
         <div class="speech-bubble">
           <strong style="font-size:13px;color:var(--vermilion);">Совет от Сакуры-сэнсэй</strong>
           <div style="font-size:13.5px;margin-top:2px;">Прочитай каждый пример вслух хотя бы 2 раза, а потом собери фразу и пройди мини-тест — за урок можно получить XP!</div>
@@ -391,24 +391,24 @@
 
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card lesson-section">
-          <h2>📘 Теория</h2>
+          <h2>Теория</h2>
           ${d.theory.map((p) => `<p style="margin:0 0 10px;font-size:14.5px;">${p}</p>`).join("")}
         </div>
         <div class="card lesson-section">
-          <h2>🧩 Ключевые формулы</h2>
+          <h2>Ключевые формулы</h2>
           ${d.formulas.map((f) => `<div class="grammar-formula" style="display:block;margin:8px 0;font-size:14px;">${f}</div>`).join("")}
         </div>
       </div>
 
       <div class="card lesson-section">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <h2 style="margin:0;">🔊 Примеры с озвучкой</h2>
+          <h2 style="margin:0;">音 Примеры с озвучкой</h2>
           <button class="btn-subtle" id="playAllExamples" data-all="${encodeURIComponent(JSON.stringify(d.examples.map((e) => e[0])))}">▶ Прослушать все</button>
         </div>
         ${d.examples.map(([jp, ru]) => `
           <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <div><strong class="jp" style="font-size:17px;">${jp}</strong><div style="font-size:13px;color:var(--text-muted);">${ru}</div></div>
-            <button class="audio-btn" data-speak="${jp}">🔊</button>
+            <button class="audio-btn" data-speak="${jp}">音</button>
           </div>
         `).join("")}
       </div>
@@ -416,7 +416,7 @@
       ${builder ? `
         <div class="card lesson-section">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <h2 style="margin:0;">✨ Интерактив: Собери фразу</h2>
+            <h2 style="margin:0;">Интерактив: Собери фразу</h2>
             <span class="sfx-badge">+20 XP</span>
           </div>
           <p style="margin:6px 0 8px;font-size:14px;color:var(--text-muted);">${builder.prompt}</p>
@@ -432,7 +432,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <button class="btn-primary" id="checkBuilder" data-ans="${builder.answer}">Проверить</button>
             <button class="btn-subtle" id="clearBuilder">Сбросить</button>
-            ${builderResult ? `<span class="pill ${builderResult.startsWith("✅") ? "pill-n5" : "pill-n1"}">${builderResult}</span>` : ""}
+            ${builderResult ? `<span class="pill ${builderResult.startsWith("✓") ? "pill-n5" : "pill-n1"}">${builderResult}</span>` : ""}
           </div>
         </div>
       ` : ""}
@@ -440,7 +440,7 @@
       ${d.quiz && d.quiz.length ? `
         <div class="card lesson-section">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-            <h2 style="margin:0;">📝 Мини-тест урока</h2>
+            <h2 style="margin:0;">Мини-тест урока</h2>
             <span class="pill pill-n3">+15 XP за правильный ответ</span>
           </div>
           ${d.quiz.map((qq, qi) => `
@@ -456,7 +456,7 @@
 
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <button class="btn-primary" id="toggleLessonDonePage" data-lid="${l.id}">
-          ${isDone ? "✅ Урок пройден (снять отметку)" : "Отметить урок пройденным (+30 XP)"}
+          ${isDone ? "✓ Урок пройден (снять отметку)" : "Отметить урок пройденным (+30 XP)"}
         </button>
         ${nextId ? `<button class="btn-subtle" data-open-lesson="${nextId}">К следующему уроку →</button>` : `<button class="btn-subtle" data-goto="anime">Перейти в Аниме-додзё →</button>`}
       </div>
@@ -508,12 +508,12 @@
         ${k.ex.map(([w, r, m]) => `
           <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div><strong class="jp">${w}</strong> <span style="color:var(--text-muted);font-size:12px;">(${r})</span> — ${m}</div>
-            <button class="audio-btn" data-speak="${w}">🔊</button>
+            <button class="audio-btn" data-speak="${w}">音</button>
           </div>
         `).join("")}
       </div>
       <button class="btn-primary" id="toggleKanjiLearned" data-ch="${k.c}" style="width:100%;">
-        ${isLearned ? "✅ Выучено (снять отметку)" : "Отметить как выученный (+10 XP)"}
+        ${isLearned ? "✓ Выучено (снять отметку)" : "Отметить как выученный (+10 XP)"}
       </button>
     `);
   }
@@ -534,7 +534,7 @@
           ${g.examples.map(([jp, ru]) => `
             <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
               <div><div class="jp" style="font-weight:600;">${jp}</div><div style="font-size:13px;color:var(--text-muted);">${ru}</div></div>
-              <button class="audio-btn" data-speak="${jp}">🔊</button>
+              <button class="audio-btn" data-speak="${jp}">音</button>
             </div>
           `).join("")}
         </div>
@@ -549,7 +549,7 @@
     return `
       <div class="page-head">
         <div><h1>Тексты и чтение</h1><p>${DATA.readings.length} градуированных текстов от каны до N1</p></div>
-        <button class="btn-subtle" id="toggleFurigana">${state.showFurigana ? "🙈 Скрыть фуригану" : "👁 Показать фуригану"}</button>
+        <button class="btn-subtle" id="toggleFurigana">${state.showFurigana ? "Скрыть фуригану" : "Показать фуригану"}</button>
       </div>
       <div class="chips">${levels.map((lv) => `<button class="chip ${state.readingFilter === lv ? "active" : ""}" data-rlvl="${lv}">${lv === "ALL" ? "Все тексты" : (lv === "0" ? "Этап 0 (Кана)" : lv)}</button>`).join("")}</div>
       ${items.map((r) => {
@@ -563,8 +563,8 @@
                 <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${r.subtitle}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="audio-btn" data-speak="${r.plain}">🔊 Озвучить</button>
-                <button class="btn-subtle" data-rdone="${r.id}">${done ? "✅ Прочитано" : "Прочитано (+15 XP)"}</button>
+                <button class="audio-btn" data-speak="${r.plain}">音 Озвучить</button>
+                <button class="btn-subtle" data-rdone="${r.id}">${done ? "✓ Прочитано" : "Прочитано (+15 XP)"}</button>
               </div>
             </div>
             <div class="reading-text ${state.showFurigana ? "" : "no-furigana"}">${r.html}</div>
@@ -602,7 +602,7 @@
 
       <div class="card quiz-box" style="margin-bottom:20px;">
         <span class="sfx-badge">クイズ · Угадай фразу по сцене (+15 XP)</span>
-        <p style="font-size:16px;font-weight:600;margin:14px auto 16px;max-width:560px;">🎬 «${aqItem.scene}»</p>
+        <p style="font-size:16px;font-weight:600;margin:14px auto 16px;max-width:560px;">«${aqItem.scene}»</p>
         <div class="quiz-options">
           ${aqItem.options.map((opt) => `<button class="quiz-opt jp" data-aqopt="${opt}">${opt}</button>`).join("")}
         </div>
@@ -622,14 +622,14 @@
             <div class="card anime-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <span class="pill pill-${p.level.toLowerCase()}">${p.level} · ${p.cat}</span>
-                <button class="audio-btn" data-speak="${p.jp}">🔊</button>
+                <button class="audio-btn" data-speak="${p.jp}">音</button>
               </div>
               <div class="anime-jp">${p.jp}</div>
               <div style="font-size:12.5px;color:var(--text-muted);">${p.reading}</div>
               <div style="font-size:15px;font-weight:700;">${p.meaning}</div>
-              <div class="anime-scene">🎬 ${p.scene}</div>
+              <div class="anime-scene">${p.scene}</div>
               <div style="font-size:12px;color:var(--text-muted);">${p.note}</div>
-              <button class="btn-subtle" data-adone="${p.id}" style="margin-top:auto;">${done ? "✅ В копилке" : "Запомнил (+10 XP)"}</button>
+              <button class="btn-subtle" data-adone="${p.id}" style="margin-top:auto;">${done ? "✓ В копилке" : "Запомнил (+10 XP)"}</button>
             </div>
           `;
         }).join("")}
@@ -644,7 +644,7 @@
               <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${s.romaji}</div>
               <div style="font-size:13.5px;margin-top:2px;">${s.ru}</div>
             </div>
-            <button class="audio-btn" data-speak="${s.jp}">🔊</button>
+            <button class="audio-btn" data-speak="${s.jp}">音</button>
           </div>
         `).join("")}
       </div>
@@ -663,16 +663,16 @@
       ${card ? `
         <div class="flashcard-wrap">
           <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">
-            Карточка ${idx + 1} из ${pool.length} · <span class="pill pill-${card.level.toLowerCase()}">${card.level}</span>${state.vocabKnown[card.id] ? " · ✅ Знаю" : ""}
+            Карточка ${idx + 1} из ${pool.length} · <span class="pill pill-${card.level.toLowerCase()}">${card.level}</span>${state.vocabKnown[card.id] ? " · ✓ Знаю" : ""}
           </div>
           <div class="flashcard" id="fcBox">
             <div class="fc-word">${card.word}</div>
             ${state.fcFlipped ? `<div class="fc-reading">${card.reading}</div><div class="fc-mean">${card.meaning}</div>` : `<div style="font-size:13px;color:var(--text-muted);margin-top:8px;">Нажми, чтобы увидеть чтение и перевод</div>`}
           </div>
           <div class="fc-actions">
-            <button class="btn-subtle" data-speak="${card.word}">🔊 Озвучить</button>
+            <button class="btn-subtle" data-speak="${card.word}">音 Озвучить</button>
             <button class="btn-subtle" id="fcRepeat">↻ Повторить</button>
-            <button class="btn-primary" id="fcKnow" data-vid="${card.id}">✅ Знаю (+5 XP)</button>
+            <button class="btn-primary" id="fcKnow" data-vid="${card.id}">✓ Знаю (+5 XP)</button>
           </div>
         </div>
       ` : `<div class="card">Нет слов для этого фильтра.</div>`}
@@ -746,11 +746,11 @@
       const ans = e.currentTarget.dataset.ans;
       const got = builderPicked.join(" ").trim();
       if (got === ans) {
-        builderResult = "✅ Верно! Отличная работа!";
+        builderResult = "✓ Верно! Отличная работа!";
         speak(ans.replace(/\s+/g, ""));
         addXp(20, "Сборка фразы");
       } else {
-        builderResult = `❌ Почти! Попробуй ещё раз.`;
+        builderResult = `× Почти! Попробуй ещё раз.`;
       }
       render();
     });
