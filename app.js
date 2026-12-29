@@ -9,6 +9,7 @@
     theme: "light",
     view: "dashboard",
     mentor: "yuu",
+    audioEnabled: false,
     voices: { yuu: "", mai: "" },
     activeLessonId: null,
     activeGrammarId: null,
@@ -119,6 +120,7 @@
   let activeAudio = null;
 
   function speak(text, mentorId = state.mentor || "yuu") {
+    if (!state.audioEnabled) return;
     if (activeAudio) {
       activeAudio.pause();
       activeAudio = null;
@@ -149,7 +151,11 @@
     const mName = curM === "yuu" ? "Юу (ユウ先生)" : "Маи (マイ先生)";
     const chosen = getVoiceForMentor(curM);
     openModal(`
-      <h2 style="margin:0 0 8px;font-family:var(--font-serif);">Голос наставника</h2>
+      <h2 style="margin:0 0 8px;font-family:var(--font-serif);">Настройки озвучки</h2>
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:var(--surface-alt);margin-bottom:14px;cursor:pointer;">
+        <span><strong>Включить озвучку</strong><br><small style="color:var(--text-muted);">Когда выключена, кнопки звука скрываются</small></span>
+        <input type="checkbox" id="audioEnabledCheck" ${state.audioEnabled ? "checked" : ""} style="width:20px;height:20px;accent-color:var(--rose);" />
+      </label>
       <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-muted);">
         Выбери самый натуральный японский голос из доступных в твоём браузере. Настройка сохраняется отдельно для Юу и Маи.
       </p>
@@ -211,6 +217,9 @@
   // Theme
   function applyTheme() {
     document.body.classList.toggle("dark", state.theme === "dark");
+    document.body.classList.toggle("audio-off", !state.audioEnabled);
+    const ab = $("#audioToggleBtn");
+    if (ab) ab.title = state.audioEnabled ? "Озвучка: вкл (нажми, чтобы выключить)" : "Озвучка: выкл (нажми, чтобы включить)";
     const icon = $("#themeIcon");
     if (icon) {
       icon.innerHTML = state.theme === "dark"
@@ -1506,12 +1515,15 @@
     }
     if (e.target.closest("#saveVoiceBtn")) {
       const sel = $("#voiceSelect");
+      const chk = $("#audioEnabledCheck");
       const curM = state.mentor || "yuu";
       if (!state.voices) state.voices = { yuu: "", mai: "" };
       if (sel) state.voices[curM] = sel.value;
+      if (chk) state.audioEnabled = chk.checked;
+      applyTheme();
       save();
       closeModal();
-      showToast("Голос сохранён");
+      showToast(state.audioEnabled ? "Озвучка включена" : "Озвучка выключена");
       return;
     }
     const tg = e.target.closest("#toggleKanjiLearned");
@@ -1582,6 +1594,18 @@
   $$(".nav-btn, .tab-btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   $("#brandHome")?.addEventListener("click", () => setView("dashboard"));
   $("#themeToggle").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); save(); });
+  $("#audioToggleBtn")?.addEventListener("click", () => { openVoiceModal(); });
+  $("#modalBody").addEventListener("change", (e) => {
+    if (e.target && e.target.id === "audioEnabledCheck") {
+      state.audioEnabled = e.target.checked;
+      if (!state.audioEnabled) {
+        if (activeAudio) { activeAudio.pause(); activeAudio = null; }
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      }
+      applyTheme();
+      save();
+    }
+  });
   window.addEventListener("hashchange", applyHash);
 
   // Boot
