@@ -9,6 +9,7 @@
   const defaultState = {
     theme: "light",
     accent: "rose",
+    motionLevel: "lively",
     view: "dashboard",
     mentor: "yuu",
     audioEnabled: false,
@@ -170,6 +171,18 @@
         </div>
         <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">Фон и карточки всегда остаются нейтральными без розового оттенка.</div>
       </div>
+      <div style="padding:12px 14px;border-radius:10px;background:var(--surface-alt);margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Анимации</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="chip ${state.motionLevel === "lively" || !state.motionLevel ? "active" : ""}" data-set-motion="lively">Поживее</button>
+          <button type="button" class="chip ${state.motionLevel === "soft" ? "active" : ""}" data-set-motion="soft">Спокойные</button>
+          <button type="button" class="chip ${state.motionLevel === "off" ? "active" : ""}" data-set-motion="off">Минимум</button>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:var(--surface-alt);margin-bottom:12px;cursor:pointer;">
+        <span><strong>Показывать фуригану</strong><br><small style="color:var(--text-muted);">При скрытии чтение видно при наведении на слово</small></span>
+        <input type="checkbox" id="furiganaModalCheck" ${state.showFurigana ? "checked" : ""} style="width:20px;height:20px;accent-color:var(--rose);" />
+      </label>
       <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:var(--surface-alt);margin-bottom:14px;cursor:pointer;">
         <span><strong>Включить озвучку</strong><br><small style="color:var(--text-muted);">Когда выключена, кнопки звука скрываются</small></span>
         <input type="checkbox" id="audioEnabledCheck" ${state.audioEnabled ? "checked" : ""} style="width:20px;height:20px;accent-color:var(--rose);" />
@@ -237,6 +250,10 @@
     document.body.classList.toggle("dark", state.theme === "dark");
     document.body.classList.toggle("accent-rose", state.accent !== "indigo");
     document.body.classList.toggle("accent-indigo", state.accent === "indigo");
+    const ml = state.motionLevel || "lively";
+    document.body.classList.toggle("motion-lively", ml === "lively");
+    document.body.classList.toggle("motion-soft", ml === "soft");
+    document.body.classList.toggle("motion-off", ml === "off");
     document.body.classList.toggle("audio-off", !state.audioEnabled);
     document.body.classList.toggle("no-furigana", !state.showFurigana);
     const fb = $("#furiganaToggleBtn");
@@ -252,7 +269,7 @@
     const tfa = $("#toggleFuriganaAnime");
     if (tfa) tfa.textContent = state.showFurigana ? "Скрыть фуригану" : "Показать фуригану";
     const ab = $("#audioToggleBtn");
-    if (ab) ab.title = state.audioEnabled ? "Озвучка: вкл (нажми, чтобы выключить)" : "Озвучка: выкл (нажми, чтобы включить)";
+    if (ab) ab.title = state.audioEnabled ? "Настройки (озвучка вкл)" : "Настройки";
     const icon = $("#themeIcon");
     if (icon) {
       icon.innerHTML = state.theme === "dark"
@@ -1809,6 +1826,14 @@
       openVoiceModal();
       return;
     }
+    const mo = e.target.closest("[data-set-motion]");
+    if (mo) {
+      state.motionLevel = mo.dataset.setMotion;
+      applyTheme();
+      save();
+      openVoiceModal();
+      return;
+    }
     const sp = e.target.closest("[data-speak]");
     if (sp) { speak(sp.dataset.speak); return; }
     if (e.target.closest("#kmAnimateBtn")) { animateStrokes(); return; }
@@ -1910,6 +1935,12 @@
   });
   $("#audioToggleBtn")?.addEventListener("click", () => { openVoiceModal(); });
   $("#modalBody").addEventListener("change", (e) => {
+    if (e.target && e.target.id === "furiganaModalCheck") {
+      state.showFurigana = e.target.checked;
+      applyTheme();
+      save();
+      return;
+    }
     if (e.target && e.target.id === "audioEnabledCheck") {
       state.audioEnabled = e.target.checked;
       if (!state.audioEnabled) {
@@ -1959,7 +1990,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "30.0";
+  const APP_VERSION = "31.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
