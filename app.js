@@ -933,16 +933,25 @@
   }
 
   // Grammar Index & Dedicated Deep Grammar Page
+  // Grammar Index & Dedicated Deep Grammar Page (compact cards + pagination)
+  let grammarPage = 1;
+  const GRAMMAR_PER_PAGE = 24;
+
   function renderGrammar() {
     const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
     if (!levels.includes(state.grammarFilter)) state.grammarFilter = "ALL";
     const deep = GRAMMAR_DB.filter((g) => state.grammarFilter === "ALL" || g.level === state.grammarFilter);
     const doneCount = GRAMMAR_DB.filter((g) => state.grammarDone && state.grammarDone[g.id]).length;
+    const totalPages = Math.max(1, Math.ceil(deep.length / GRAMMAR_PER_PAGE));
+    if (grammarPage > totalPages) grammarPage = totalPages;
+    if (grammarPage < 1) grammarPage = 1;
+    const slice = deep.slice((grammarPage - 1) * GRAMMAR_PER_PAGE, grammarPage * GRAMMAR_PER_PAGE);
+
     return `
       <div class="page-head">
         <div>
           <h1>Справочник грамматики</h1>
-          <p>${GRAMMAR_DB.length} подробных статей с нюансами, ошибками, упрощениями и примерами · изучено ${doneCount}/${GRAMMAR_DB.length}</p>
+          <p>${GRAMMAR_DB.length} подробных статей с нюансами, ошибками и примерами · изучено ${doneCount}/${GRAMMAR_DB.length}</p>
         </div>
         <button class="btn-subtle" data-goto-gfc="1">Карточки грамматики →</button>
       </div>
@@ -950,23 +959,30 @@
         const cnt = lv === "ALL" ? GRAMMAR_DB.length : GRAMMAR_DB.filter((g) => g.level === lv).length;
         return `<button class="chip ${state.grammarFilter === lv ? "active" : ""}" data-glvl="${lv}">${lv === "ALL" ? `Все (${cnt})` : `${lv} (${cnt})`}</button>`;
       }).join("")}</div>
-      ${deep.length ? `
-        <div class="grid-2">
-          ${deep.map((g) => {
+      ${slice.length ? `
+        <div class="grammar-grid-compact">
+          ${slice.map((g) => {
             const done = state.grammarDone && state.grammarDone[g.id];
             return `
-              <div class="card stage-card" data-open-grammar="${g.id}" role="button" tabindex="0">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <span class="pill pill-${g.level.toLowerCase()}">${g.level}</span>
-                  ${done ? `<span class="pill pill-n5">${ICO.check} Изучено</span>` : `<span style="font-size:12px;color:var(--text-muted);">Открыть →</span>`}
+              <div class="grammar-tile ${done ? "done" : ""}" data-open-grammar="${g.id}" role="button" tabindex="0">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span class="pill pill-${g.level.toLowerCase()}" style="font-size:10px;padding:2px 7px;">${g.level}</span>
+                  ${done ? `<span style="font-size:11px;color:var(--ok);font-weight:700;">${ICO.check}</span>` : ""}
                 </div>
-                <div class="grammar-pattern" style="font-size:20px;">${g.pattern}</div>
-                <div style="font-weight:600;font-size:14.5px;">${g.title}</div>
-                <p style="margin:0;font-size:13px;color:var(--text-muted);">${g.summary}</p>
+                <div class="grammar-tile-pat">${g.pattern}</div>
+                <div class="grammar-tile-title">${g.title}</div>
+                <div class="grammar-tile-sum">${g.summary}</div>
               </div>
             `;
           }).join("")}
         </div>
+        ${totalPages > 1 ? `
+          <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;">
+            <button class="btn-subtle" id="grammarPrev" ${grammarPage <= 1 ? "disabled" : ""}>← Назад</button>
+            <span class="pill">Стр. ${grammarPage} из ${totalPages} (${deep.length} шт.)</span>
+            <button class="btn-subtle" id="grammarNext" ${grammarPage >= totalPages ? "disabled" : ""}>Вперёд →</button>
+          </div>
+        ` : ""}
       ` : `<div class="card">Нет статей для выбранного уровня. Нажми «Все».</div>`}
     `;
   }
@@ -1410,7 +1426,9 @@
     });
 
     // Grammar
-    $$("[data-glvl]").forEach((b) => b.addEventListener("click", () => { state.grammarFilter = b.dataset.glvl; save(); render(); }));
+    $$("[data-glvl]").forEach((b) => b.addEventListener("click", () => { state.grammarFilter = b.dataset.glvl; grammarPage = 1; save(); render(); }));
+    $("#grammarPrev")?.addEventListener("click", () => { grammarPage -= 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    $("#grammarNext")?.addEventListener("click", () => { grammarPage += 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     $("[data-goto-gfc]")?.addEventListener("click", () => { state.fcDeck = "grammar"; state.fcFilter = "ALL"; state.fcIndex = 0; state.fcFlipped = false; setView("flashcards"); });
     $("#toggleGrammarDone")?.addEventListener("click", (e) => {
       const gid = e.currentTarget.dataset.gid;
