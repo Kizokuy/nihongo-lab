@@ -8,6 +8,7 @@
     theme: "light",
     view: "dashboard",
     mentor: "yuu",
+    voices: { yuu: "", mai: "" },
     activeLessonId: null,
     xp: 0,
     lessonsDone: {},
@@ -48,25 +49,98 @@
   };
 
 
-  // Web Speech TTS
-  function speak(text) {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "ja-JP";
-    u.rate = 0.92;
-    window.speechSynthesis.speak(u);
+  // Smart natural Japanese TTS with per-mentor voice selection
+  let jaVoices = [];
+  function loadJaVoices() {
+    if (!("speechSynthesis" in window)) return [];
+    const all = window.speechSynthesis.getVoices() || [];
+    jaVoices = all.filter((v) => /^ja(-|_|$)/i.test(v.lang));
+    return jaVoices;
+  }
+  if ("speechSynthesis" in window) {
+    loadJaVoices();
+    window.speechSynthesis.onvoiceschanged = () => loadJaVoices();
   }
 
-  function speakSequence(list) {
+  function scoreVoice(v, mentorId) {
+    const n = (v.name + " " + v.voiceURI).toLowerCase();
+    let s = 0;
+    if (/natural|neural|online|premium|enhanced|siri|wavenet/.test(n)) s += 100;
+    if (/google/.test(n)) s += 45;
+    if (/kyoko|otoya|nanami|keita|o-ren|hattori|haruka|ayumi|daichi|aoi/.test(n)) s += 30;
+    const isMale = /otoya|keita|hattori|ichiro|daichi|naoki|reed|rocko|eddy|grandpa|male/.test(n);
+    const isFemale = /kyoko|nanami|o-ren|haruka|ayumi|aoi|mayu|shiori|sandy|shelley|flo|grandma|female/.test(n);
+    if (mentorId === "yuu" && isMale) s += 40;
+    if (mentorId === "mai" && isFemale) s += 40;
+    if (mentorId === "yuu" && isFemale) s -= 15;
+    if (mentorId === "mai" && isMale) s -= 15;
+    return s;
+  }
+
+  function getVoiceForMentor(mentorId = state.mentor || "yuu") {
+    const voices = jaVoices.length ? jaVoices : loadJaVoices();
+    if (!voices.length) return null;
+    const saved = state.voices && state.voices[mentorId];
+    if (saved) {
+      const exact = voices.find((v) => v.name === saved);
+      if (exact) return exact;
+    }
+    return [...voices].sort((a, b) => scoreVoice(b, mentorId) - scoreVoice(a, mentorId))[0];
+  }
+
+  function createUtterance(text, mentorId = state.mentor || "yuu") {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP";
+    const voice = getVoiceForMentor(mentorId);
+    if (voice) u.voice = voice;
+    if (mentorId === "yuu") {
+      u.pitch = 0.90;
+      u.rate = 0.95;
+    } else {
+      u.pitch = 1.04;
+      u.rate = 0.91;
+    }
+    return u;
+  }
+
+  function speak(text, mentorId = state.mentor || "yuu") {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(createUtterance(text, mentorId));
+  }
+
+  function speakSequence(list, mentorId = state.mentor || "yuu") {
     if (!("speechSynthesis" in window) || !list.length) return;
     window.speechSynthesis.cancel();
-    list.forEach((txt) => {
-      const u = new SpeechSynthesisUtterance(txt);
-      u.lang = "ja-JP";
-      u.rate = 0.9;
-      window.speechSynthesis.speak(u);
-    });
+    list.forEach((txt) => window.speechSynthesis.speak(createUtterance(txt, mentorId)));
+  }
+
+  function openVoiceModal() {
+    const voices = loadJaVoices();
+    const curM = state.mentor || "yuu";
+    const mName = curM === "yuu" ? "Юу (ユウ先生)" : "Маи (マイ先生)";
+    const chosen = getVoiceForMentor(curM);
+    openModal(`
+      <h2 style="margin:0 0 8px;font-family:var(--font-serif);">Голос наставника</h2>
+      <p style="margin:0 0 14px;font-size:13.5px;color:var(--text-muted);">
+        Выбери самый натуральный японский голос из доступных в твоём браузере. Настройка сохраняется отдельно для Юу и Маи.
+      </p>
+      <div style="font-size:12.5px;font-weight:700;color:var(--vermilion);margin-bottom:6px;">Сейчас выбран: ${mName}</div>
+      ${voices.length ? `
+        <select id="voiceSelect" style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);font:inherit;margin-bottom:12px;">
+          <option value="">Авто (лучший натуральный)</option>
+          ${voices.map((v) => `<option value="${v.name}" ${(state.voices && state.voices[curM] === v.name) ? "selected" : ""}>${v.name} (${v.lang})</option>`).join("")}
+        </select>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" id="testVoiceBtn">${ICO.sound} Проверить голос</button>
+          <button class="btn-subtle" id="saveVoiceBtn">Сохранить</button>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:12px;">
+          Активный сейчас: <strong>${chosen ? chosen.name : "—"}</strong><br>
+          Совет: самые живые встроенные голоса есть в <strong>Microsoft Edge</strong> (<em>Keita / Nanami Online Natural</em>) и на <strong>macOS / iOS</strong> (расширенные <em>Otoya / Kyoko</em> в Настройках → Универсальный доступ → Чтение вслух).
+        </div>
+      ` : `<div class="card" style="box-shadow:none;">Японские голоса не найдены в этом браузере. Попробуй Chrome, Safari или Edge.</div>`}
+    `);
   }
 
   // XP & Ranks
@@ -193,7 +267,10 @@
         <div class="speech-bubble">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong style="font-size:13px;color:var(--vermilion);">${activeMentor ? activeMentor.name : "Наставник"}</strong>
-            <button class="audio-btn" data-speak="${quote.jp}">${ICO.sound} Послушать</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="audio-btn" data-open-voice="1">Голос</button>
+              <button class="audio-btn" data-speak="${quote.jp}">${ICO.sound} Послушать</button>
+            </div>
           </div>
           <div class="jp" style="font-weight:700;font-size:16px;margin-top:2px;">${quote.jp}</div>
           <div style="font-size:13px;color:var(--text-muted);">${quote.ru}</div>
@@ -813,6 +890,7 @@
       resetBuilder();
       setView("lesson", el.dataset.openLesson);
     }));
+    $$("[data-open-voice]").forEach((el) => el.addEventListener("click", () => openVoiceModal()));
     $$("[data-speak]").forEach((el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
       speak(el.dataset.speak);
@@ -950,6 +1028,25 @@
   $("#modalBody").addEventListener("click", (e) => {
     const sp = e.target.closest("[data-speak]");
     if (sp) { speak(sp.dataset.speak); return; }
+    if (e.target.closest("#testVoiceBtn")) {
+      const sel = $("#voiceSelect");
+      const curM = state.mentor || "yuu";
+      if (!state.voices) state.voices = { yuu: "", mai: "" };
+      if (sel) state.voices[curM] = sel.value;
+      const sample = curM === "yuu" ? "俺はユウだ。今日も一緒に日本語を鍛えよう。" : "私はマイよ。今日も少しずつ、日本語を楽しみましょう。";
+      speak(sample, curM);
+      return;
+    }
+    if (e.target.closest("#saveVoiceBtn")) {
+      const sel = $("#voiceSelect");
+      const curM = state.mentor || "yuu";
+      if (!state.voices) state.voices = { yuu: "", mai: "" };
+      if (sel) state.voices[curM] = sel.value;
+      save();
+      closeModal();
+      showToast("Голос сохранён");
+      return;
+    }
     const tg = e.target.closest("#toggleKanjiLearned");
     if (tg) {
       const ch = tg.dataset.ch;
