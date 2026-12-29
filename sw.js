@@ -1,0 +1,95 @@
+const APP_VERSION = "24.0";
+const CACHE_NAME = `nihongo-lab-${APP_VERSION}`;
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./theme-studio.css",
+  "./app.js",
+  "./manifest.webmanifest",
+  "./icon.svg",
+  "./favicon-32.png",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./apple-touch-icon.png",
+  "./assets/yuu.jpg",
+  "./assets/mai.jpg",
+  "./data.js",
+  "./extra-content.js",
+  "./kanji-more.js",
+  "./kanji-extra-100.js",
+  "./kanji-sentences.js",
+  "./kanji-sentences-more.js",
+  "./vocab-more.js",
+  "./lessons-n5.js",
+  "./lessons-expanded.js",
+  "./lessons-n4-full.js",
+  "./lessons-n3.js",
+  "./lessons-n2.js",
+  "./lessons-n1.js",
+  "./lesson-stories.js",
+  "./lessons-deep-upgrade.js",
+  "./grammar-db.js",
+  "./grammar-db-part2.js",
+  "./grammar-n5-mega.js",
+  "./grammar-more-v15.js",
+  "./grammar-n5-finish.js",
+  "./grammar-n5-100pct.js",
+  "./grammar-n4-mega.js",
+  "./grammar-n2-n1-mega.js",
+  "./theory-data.js",
+  "./counters-detail.js",
+  "./counters-higher.js",
+  "./lesson-grammar-links.js",
+  "./anime-data.js",
+  "./manga-data.js",
+  "./reading-breakdowns.js"
+];
+
+// Do NOT call skipWaiting() unconditionally — wait for explicit SKIP_WAITING
+// or natural cold restart so the update banner is always honest.
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(ASSETS.map((url) => cache.add(url)))
+    )
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
+  if (event.data && event.data.type === "GET_VERSION" && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ version: APP_VERSION });
+  }
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith("/version.json")) return;
+
+  // Network-first so fresh deploys arrive immediately on reload
+  event.respondWith(
+    fetch(req, { cache: "no-cache" })
+      .then((res) => {
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
+  );
+});
