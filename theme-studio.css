@@ -2,20 +2,20 @@
 
 :root {
   color-scheme: light;
-  /* v28 Dimmed Twilight-Washi — softer background & cards for night reading */
-  --bg: #d0ccd7;
-  --bg-glow-1: rgba(70, 88, 140, 0.09);
-  --bg-glow-2: rgba(95, 88, 132, 0.09);
-  --surface: rgba(218, 214, 224, 0.94);
-  --surface-solid: #dcd8e3;
-  --surface-alt: #d0ccd8;
-  --header-bg: rgba(19, 20, 29, 0.96);
-  --header-text: #eceaf0;
-  --header-muted: rgba(236, 234, 240, 0.62);
-  --text: #1c1d27;
-  --text-muted: #4c4e62;
-  --border: rgba(28, 29, 39, 0.12);
-  --border-strong: rgba(28, 29, 39, 0.20);
+  /* v30 Neutral Slate-Paper background & cards (zero pink tint) */
+  --bg: #d5d7dd;
+  --bg-glow-1: rgba(70, 82, 108, 0.05);
+  --bg-glow-2: rgba(88, 96, 118, 0.05);
+  --surface: rgba(227, 229, 234, 0.94);
+  --surface-solid: #e5e7ec;
+  --surface-alt: #d9dbe2;
+  --header-bg: rgba(19, 21, 28, 0.96);
+  --header-text: #eceef2;
+  --header-muted: rgba(236, 238, 242, 0.62);
+  --text: #1c1e26;
+  --text-muted: #505463;
+  --border: rgba(28, 30, 38, 0.11);
+  --border-strong: rgba(28, 30, 38, 0.19);
   --accent: #3d4a75;           /* muted slate indigo */
   --accent-hover: #2f3a5e;
   --accent-soft: rgba(61, 74, 117, 0.11);
@@ -39,17 +39,17 @@
 
 body.dark {
   color-scheme: dark;
-  --bg: #0e1017;
-  --bg-glow-1: rgba(126, 150, 214, 0.10);
-  --bg-glow-2: rgba(140, 132, 190, 0.09);
-  --surface: rgba(23, 25, 35, 0.88);
-  --surface-solid: #171923;
-  --surface-alt: #1e212e;
-  --header-bg: rgba(13, 15, 22, 0.94);
-  --header-text: #f2f1f6;
-  --header-muted: rgba(242, 241, 246, 0.58);
-  --text: #f0eff5;
-  --text-muted: #989ab2;
+  --bg: #0f1116;
+  --bg-glow-1: rgba(100, 114, 146, 0.06);
+  --bg-glow-2: rgba(90, 98, 120, 0.05);
+  --surface: rgba(23, 25, 32, 0.92);
+  --surface-solid: #181a22;
+  --surface-alt: #1f222c;
+  --header-bg: rgba(13, 15, 20, 0.95);
+  --header-text: #f0f2f6;
+  --header-muted: rgba(240, 242, 246, 0.58);
+  --text: #eef0f5;
+  --text-muted: #989db0;
   --border: rgba(255, 255, 255, 0.07);
   --border-strong: rgba(255, 255, 255, 0.14);
   --accent: #82a4e8;
@@ -1291,6 +1291,24 @@ body.no-furigana ruby:focus-within rt,
 .bd-phrase-sep {
   color: var(--rose);
   opacity: 0.7;
+}
+
+/* v30: Accent palette switcher (background & cards stay strictly neutral!) */
+body.accent-rose {
+  --rose: #b84a64;
+  --rose-soft: rgba(184, 74, 100, 0.12);
+}
+body.dark.accent-rose {
+  --rose: #df6f8a;
+  --rose-soft: rgba(223, 111, 138, 0.16);
+}
+body.accent-indigo {
+  --rose: #43568c;
+  --rose-soft: rgba(67, 86, 140, 0.12);
+}
+body.dark.accent-indigo {
+  --rose: #7e96d6;
+  --rose-soft: rgba(126, 150, 214, 0.16);
 }
 
 /* v24: Auto-update banner (GeulSpace-style) */
