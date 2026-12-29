@@ -2,6 +2,7 @@
   const DATA = window.NIHONGO_DATA;
   const ANIME = window.NIHONGO_ANIME || { ranks: [], senseiQuotes: [], phrases: [], sfx: [], builders: {} };
   const MANGA = window.NIHONGO_MANGA || { episodes: [], contractions: [], roles: [] };
+  const GRAMMAR_DB = window.NIHONGO_GRAMMAR_DB || [];
   const STORE_KEY = "nihongo_lab_state_v2";
 
   const defaultState = {
@@ -10,8 +11,10 @@
     mentor: "yuu",
     voices: { yuu: "", mai: "" },
     activeLessonId: null,
+    activeGrammarId: null,
     xp: 0,
     lessonsDone: {},
+    grammarDone: {},
     kanjiLearned: {},
     readingsDone: {},
     vocabKnown: {},
@@ -24,6 +27,7 @@
     readingFilter: "ALL",
     animeFilter: "ALL",
     showFurigana: true,
+    fcDeck: "vocab",
     fcFilter: "ALL",
     fcIndex: 0,
     fcFlipped: false
@@ -216,14 +220,17 @@
   }
 
   // Hash Routing so lessons open on their own dedicated page
-  function setView(view, lessonId = null, pushHash = true) {
+  function setView(view, itemId = null, pushHash = true) {
     state.view = view;
-    state.activeLessonId = view === "lesson" ? lessonId : null;
+    state.activeLessonId = view === "lesson" ? itemId : null;
+    state.activeGrammarId = view === "grammar-page" ? itemId : null;
     save();
-    const navView = view === "lesson" ? "lessons" : view;
+    const navView = view === "lesson" ? "lessons" : (view === "grammar-page" ? "grammar" : view);
     $$(".nav-btn, .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === navView));
     if (pushHash) {
-      const hash = view === "lesson" && lessonId ? `#lesson=${lessonId}` : `#${view}`;
+      let hash = `#${view}`;
+      if (view === "lesson" && itemId) hash = `#lesson=${itemId}`;
+      if (view === "grammar-page" && itemId) hash = `#grammar=${itemId}`;
       if (location.hash !== hash) history.pushState(null, "", hash);
     }
     render();
@@ -234,13 +241,12 @@
     const h = (location.hash || "").replace(/^#/, "");
     if (h.startsWith("lesson=")) {
       const id = h.slice(7);
-      if (DATA.lessons.some((l) => l.id === id)) {
-        setView("lesson", id, false);
-        return true;
-      }
+      if (DATA.lessons.some((l) => l.id === id)) { setView("lesson", id, false); return true; }
+    } else if (h.startsWith("grammar=")) {
+      const id = h.slice(8);
+      if (GRAMMAR_DB.some((g) => g.id === id)) { setView("grammar-page", id, false); return true; }
     } else if (["dashboard", "kana", "lessons", "kanji", "grammar", "reading", "anime", "flashcards"].includes(h)) {
-      setView(h, null, false);
-      return true;
+      setView(h, null, false); return true;
     }
     return false;
   }
@@ -586,7 +592,7 @@
 
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <button class="btn-primary" id="toggleLessonDonePage" data-lid="${l.id}">
-          ${isDone ? "${ICO.check} Урок пройден (снять отметку)" : "Отметить урок пройденным (+30 XP)"}
+          ${isDone ? `${ICO.check} Урок пройден (снять отметку)` : "Отметить урок пройденным (+30 XP)"}
         </button>
         ${nextId ? `<button class="btn-subtle" data-open-lesson="${nextId}">К следующему уроку →</button>` : `<button class="btn-subtle" data-goto="anime">Перейти в Аниме-додзё →</button>`}
       </div>
@@ -643,32 +649,149 @@
         `).join("")}
       </div>
       <button class="btn-primary" id="toggleKanjiLearned" data-ch="${k.c}" style="width:100%;">
-        ${isLearned ? "${ICO.check} Выучено (снять отметку)" : "Отметить как выученный (+10 XP)"}
+        ${isLearned ? `${ICO.check} Выучено (снять отметку)` : "Отметить как выученный (+10 XP)"}
       </button>
     `);
   }
 
-  // Grammar
+  // Grammar Index & Dedicated Deep Grammar Page
   function renderGrammar() {
     const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
-    const items = DATA.grammar.filter((g) => state.grammarFilter === "ALL" || g.level === state.grammarFilter);
+    const deep = GRAMMAR_DB.filter((g) => state.grammarFilter === "ALL" || g.level === state.grammarFilter);
+    const extras = DATA.grammar.filter((g) => (g.level === "N2" || g.level === "N1") && (state.grammarFilter === "ALL" || g.level === state.grammarFilter));
+    const doneCount = GRAMMAR_DB.filter((g) => state.grammarDone && state.grammarDone[g.id]).length;
     return `
-      <div class="page-head"><div><h1>Справочник грамматики</h1><p>От базовой связки です до книжных оборотов N1</p></div></div>
+      <div class="page-head">
+        <div>
+          <h1>Справочник грамматики (N5 → N3 полностью)</h1>
+          <p>${GRAMMAR_DB.length} подробных статей с нюансами, ошибками, упрощениями и примерами · изучено ${doneCount}/${GRAMMAR_DB.length}</p>
+        </div>
+        <button class="btn-subtle" data-goto-gfc="1">Карточки грамматики →</button>
+      </div>
       <div class="chips">${levels.map((lv) => `<button class="chip ${state.grammarFilter === lv ? "active" : ""}" data-glvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}</div>
-      ${items.map((g) => `
-        <div class="card grammar-card">
-          <div class="grammar-head"><span class="grammar-pattern">${g.pattern}</span><span class="pill pill-${g.level.toLowerCase()}">${g.level}</span></div>
-          <div style="font-weight:600;margin-top:2px;">${g.title}</div>
-          <div class="grammar-formula">${g.formula}</div>
-          <p style="margin:6px 0 8px;font-size:14px;color:var(--text-muted);">${g.note}</p>
-          ${g.examples.map(([jp, ru]) => `
-            <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div><div class="jp" style="font-weight:600;">${jp}</div><div style="font-size:13px;color:var(--text-muted);">${ru}</div></div>
-              <button class="audio-btn" data-speak="${jp}">${ICO.sound}</button>
+      <div class="grid-2">
+        ${deep.map((g) => {
+          const done = state.grammarDone && state.grammarDone[g.id];
+          return `
+            <div class="card stage-card" data-open-grammar="${g.id}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="pill pill-${g.level.toLowerCase()}">${g.level}</span>
+                ${done ? `<span class="pill pill-n5">${ICO.check} Изучено</span>` : `<span style="font-size:12px;color:var(--text-muted);">Открыть →</span>`}
+              </div>
+              <div class="grammar-pattern" style="font-size:20px;">${g.pattern}</div>
+              <div style="font-weight:600;font-size:14.5px;">${g.title}</div>
+              <p style="margin:0;font-size:13px;color:var(--text-muted);">${g.summary}</p>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      ${extras.length ? `
+        <div class="poster-bar"><span>Скоро подробно · N2 / N1</span></div>
+        ${extras.map((g) => `
+          <div class="card grammar-card">
+            <div class="grammar-head"><span class="grammar-pattern">${g.pattern}</span><span class="pill pill-${g.level.toLowerCase()}">${g.level}</span></div>
+            <div style="font-weight:600;margin-top:2px;">${g.title}</div>
+            <div class="grammar-formula">${g.formula}</div>
+            <p style="margin:6px 0 8px;font-size:14px;color:var(--text-muted);">${g.note}</p>
+            ${g.examples.map(([jp, ru]) => `
+              <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div><div class="jp" style="font-weight:600;">${jp}</div><div style="font-size:13px;color:var(--text-muted);">${ru}</div></div>
+                <button class="audio-btn" data-speak="${jp}">${ICO.sound}</button>
+              </div>
+            `).join("")}
+          </div>
+        `).join("")}
+      ` : ""}
+    `;
+  }
+
+  function renderGrammarPage(id) {
+    const idx = GRAMMAR_DB.findIndex((g) => g.id === id);
+    const g = GRAMMAR_DB[idx];
+    if (!g) return renderGrammar();
+    const prev = idx > 0 ? GRAMMAR_DB[idx - 1] : null;
+    const next = idx < GRAMMAR_DB.length - 1 ? GRAMMAR_DB[idx + 1] : null;
+    const isDone = !!(state.grammarDone && state.grammarDone[g.id]);
+    return `
+      <div class="lesson-page-nav">
+        <button class="btn-subtle" data-goto="grammar">← Вся грамматика</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${prev ? `<button class="btn-subtle" data-open-grammar="${prev.id}">← ${prev.pattern}</button>` : ""}
+          ${next ? `<button class="btn-subtle" data-open-grammar="${next.id}">${next.pattern} →</button>` : ""}
+        </div>
+      </div>
+
+      <div class="lesson-hero">
+        <span class="pill pill-${g.level.toLowerCase()}">JLPT ${g.level} · Грамматика</span>
+        <h1 style="color:var(--rose);margin-top:10px;">${g.pattern}</h1>
+        <div style="font-size:17px;font-weight:600;margin-bottom:6px;">${g.title}</div>
+        <p style="margin:0;color:var(--text-muted);font-size:14.5px;">${g.summary}</p>
+      </div>
+
+      <div class="card lesson-section">
+        <h2>Формула образования</h2>
+        <div class="grammar-formula" style="display:block;font-size:14.5px;padding:10px 14px;">${g.formula}</div>
+      </div>
+
+      <div class="card lesson-section">
+        <h2>Подробное объяснение и нюансы</h2>
+        ${g.details.map((p) => `<p style="margin:0 0 10px;font-size:14.5px;">${p}</p>`).join("")}
+      </div>
+
+      <div class="card lesson-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;">Примеры с озвучкой</h2>
+          <button class="btn-subtle" id="playAllExamples" data-all="${encodeURIComponent(JSON.stringify(g.examples.map((e) => e[0])))}">${ICO.play} Прослушать все</button>
+        </div>
+        ${g.examples.map(([jp, read, ru]) => `
+          <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <div class="jp" style="font-size:16.5px;font-weight:600;">${jp}</div>
+              <div style="font-size:12px;color:var(--text-muted);">${read}</div>
+              <div style="font-size:13.5px;margin-top:2px;">${ru}</div>
+            </div>
+            <button class="audio-btn" data-speak="${jp}">${ICO.sound}</button>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card">
+          <h2 style="margin:0 0 8px;font-size:16px;">В разговорной речи и аниме</h2>
+          <p style="margin:0;font-size:14px;color:var(--text-muted);">${g.casual}</p>
+        </div>
+        <div class="card">
+          <h2 style="margin:0 0 8px;font-size:16px;">Отличие от похожих конструкций</h2>
+          <p style="margin:0;font-size:14px;color:var(--text-muted);">${g.compare}</p>
+        </div>
+      </div>
+
+      ${g.mistakes && g.mistakes.length ? `
+        <div class="card lesson-section">
+          <h2>Частые ошибки и как исправлять</h2>
+          ${g.mistakes.map((m) => `
+            <div style="padding:10px 12px;background:var(--surface-alt);border-radius:10px;margin-bottom:8px;">
+              <div style="color:var(--err);font-size:13.5px;"><strong>× Неверно:</strong> <span class="jp">${m.wrong}</span></div>
+              <div style="color:var(--ok);font-size:13.5px;margin-top:3px;"><strong>${ICO.check} Верно:</strong> <span class="jp">${m.right}</span></div>
+              <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">${m.why}</div>
             </div>
           `).join("")}
         </div>
-      `).join("")}
+      ` : ""}
+
+      ${g.tips && g.tips.length ? `
+        <div class="card lesson-section">
+          <h2>Советы и рекомендации</h2>
+          <ul class="breakdown-list">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
+        </div>
+      ` : ""}
+
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button class="btn-primary" id="toggleGrammarDone" data-gid="${g.id}">
+          ${isDone ? `${ICO.check} Изучено (снять отметку)` : "Отметить грамматику изученной (+15 XP)"}
+        </button>
+        ${next ? `<button class="btn-subtle" data-open-grammar="${next.id}">Следующая: ${next.pattern} →</button>` : ""}
+      </div>
     `;
   }
 
@@ -694,7 +817,7 @@
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="audio-btn" data-speak="${r.plain}">${ICO.sound} Озвучить</button>
-                <button class="btn-subtle" data-rdone="${r.id}">${done ? "${ICO.check} Прочитано" : "Прочитано (+15 XP)"}</button>
+                <button class="btn-subtle" data-rdone="${r.id}">${done ? `${ICO.check} Прочитано` : "Прочитано (+15 XP)"}</button>
               </div>
             </div>
             <div class="reading-text ${state.showFurigana ? "" : "no-furigana"}">${r.html}</div>
@@ -746,7 +869,7 @@
                 <div style="font-family:var(--font-serif);font-size:19px;font-weight:700;margin-top:6px;">${ep.title}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn-subtle" data-rdone="${ep.id}">${done ? "${ICO.check} Глава пройдена" : "Пройдена (+25 XP)"}</button>
+                <button class="btn-subtle" data-rdone="${ep.id}">${done ? `${ICO.check} Глава пройдена` : "Пройдена (+25 XP)"}</button>
               </div>
             </div>
             <div class="manga-grid">
@@ -828,7 +951,7 @@
               <div style="font-size:15px;font-weight:700;">${p.meaning}</div>
               <div class="anime-scene">${p.scene}</div>
               <div style="font-size:12px;color:var(--text-muted);">${p.note}</div>
-              <button class="btn-subtle" data-adone="${p.id}" style="margin-top:auto;">${done ? "${ICO.check} В копилке" : "Запомнил (+10 XP)"}</button>
+              <button class="btn-subtle" data-adone="${p.id}" style="margin-top:auto;">${done ? `${ICO.check} В копилке` : "Запомнил (+10 XP)"}</button>
             </div>
           `;
         }).join("")}
@@ -850,31 +973,41 @@
     `;
   }
 
-  // Flashcards
+  // Flashcards (Words + Grammar decks!)
   function renderFlashcards() {
-    const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
-    const pool = DATA.flashcards.filter((v) => state.fcFilter === "ALL" || v.level === state.fcFilter);
+    const isGram = state.fcDeck === "grammar";
+    const levels = isGram ? ["ALL", "N5", "N4", "N3"] : ["ALL", "N5", "N4", "N3", "N2", "N1"];
+    const source = isGram
+      ? GRAMMAR_DB.map((g) => ({ id: g.id, level: g.level, word: g.pattern, reading: g.formula, meaning: `${g.title} — ${g.summary}`, ex: g.examples[0] ? g.examples[0][0] : "" }))
+      : DATA.flashcards.map((v) => ({ ...v, ex: v.word }));
+    const pool = source.filter((v) => state.fcFilter === "ALL" || v.level === state.fcFilter);
     const idx = pool.length ? state.fcIndex % pool.length : 0;
     const card = pool[idx];
+    const knownMap = isGram ? (state.grammarDone || {}) : state.vocabKnown;
     return `
-      <div class="page-head"><div><h1>Карточки слов (SRS)</h1><p>Нажми на карточку, чтобы перевернуть</p></div></div>
-      <div class="chips">${levels.map((lv) => `<button class="chip ${state.fcFilter === lv ? "active" : ""}" data-flvl="${lv}">${lv === "ALL" ? "Все слова" : lv}</button>`).join("")}</div>
+      <div class="page-head"><div><h1>Карточки (SRS)</h1><p>Переключайся между словами и грамматикой · нажми на карточку</p></div></div>
+      <div class="chips">
+        <button class="chip ${!isGram ? "active" : ""}" data-fcdeck="vocab">Слова (${DATA.flashcards.length})</button>
+        <button class="chip ${isGram ? "active" : ""}" data-fcdeck="grammar">Грамматика (${GRAMMAR_DB.length})</button>
+      </div>
+      <div class="chips">${levels.map((lv) => `<button class="chip ${state.fcFilter === lv ? "active" : ""}" data-flvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}</div>
       ${card ? `
         <div class="flashcard-wrap">
           <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">
-            Карточка ${idx + 1} из ${pool.length} · <span class="pill pill-${card.level.toLowerCase()}">${card.level}</span>${state.vocabKnown[card.id] ? " · ${ICO.check} Знаю" : ""}
+            Карточка ${idx + 1} из ${pool.length} · <span class="pill pill-${card.level.toLowerCase()}">${card.level}</span>${knownMap[card.id] ? ` · ${ICO.check} Знаю` : ""}
           </div>
           <div class="flashcard" id="fcBox">
-            <div class="fc-word">${card.word}</div>
-            ${state.fcFlipped ? `<div class="fc-reading">${card.reading}</div><div class="fc-mean">${card.meaning}</div>` : `<div style="font-size:13px;color:var(--text-muted);margin-top:8px;">Нажми, чтобы увидеть чтение и перевод</div>`}
+            <div class="fc-word" style="${isGram ? "font-size:32px;" : ""}">${card.word}</div>
+            ${state.fcFlipped ? `<div class="fc-reading" style="font-size:14px;">${card.reading}</div><div class="fc-mean" style="font-size:17px;">${card.meaning}</div>` : `<div style="font-size:13px;color:var(--text-muted);margin-top:8px;">Нажми, чтобы увидеть разбор</div>`}
           </div>
           <div class="fc-actions">
-            <button class="btn-subtle" data-speak="${card.word}">${ICO.sound} Озвучить</button>
-            <button class="btn-subtle" id="fcRepeat">↻ Повторить</button>
+            ${card.ex ? `<button class="btn-subtle" data-speak="${card.ex}">${ICO.sound} Озвучить</button>` : ""}
+            ${isGram ? `<button class="btn-subtle" data-open-grammar="${card.id}">Полная статья</button>` : ""}
+            <button class="btn-subtle" id="fcRepeat">Повторить</button>
             <button class="btn-primary" id="fcKnow" data-vid="${card.id}">${ICO.check} Знаю (+5 XP)</button>
           </div>
         </div>
-      ` : `<div class="card">Нет слов для этого фильтра.</div>`}
+      ` : `<div class="card">Нет карточек для этого фильтра.</div>`}
     `;
   }
 
@@ -886,6 +1019,7 @@
       case "lesson": content.innerHTML = renderLessonPage(state.activeLessonId); break;
       case "kanji": content.innerHTML = renderKanji(); break;
       case "grammar": content.innerHTML = renderGrammar(); break;
+      case "grammar-page": content.innerHTML = renderGrammarPage(state.activeGrammarId); break;
       case "reading": content.innerHTML = renderReading(); break;
       case "anime": content.innerHTML = renderAnime(); break;
       case "flashcards": content.innerHTML = renderFlashcards(); break;
@@ -986,6 +1120,16 @@
 
     // Grammar
     $$("[data-glvl]").forEach((b) => b.addEventListener("click", () => { state.grammarFilter = b.dataset.glvl; save(); render(); }));
+    $$("[data-open-grammar]").forEach((el) => el.addEventListener("click", () => setView("grammar-page", el.dataset.openGrammar)));
+    $("[data-goto-gfc]")?.addEventListener("click", () => { state.fcDeck = "grammar"; state.fcFilter = "ALL"; state.fcIndex = 0; state.fcFlipped = false; setView("flashcards"); });
+    $("#toggleGrammarDone")?.addEventListener("click", (e) => {
+      const gid = e.currentTarget.dataset.gid;
+      if (!state.grammarDone) state.grammarDone = {};
+      const nextVal = !state.grammarDone[gid];
+      state.grammarDone[gid] = nextVal;
+      if (nextVal) addXp(15, "Грамматика"); else save();
+      render();
+    });
 
     // Reading
     $$("[data-rlvl]").forEach((b) => b.addEventListener("click", () => { state.readingFilter = b.dataset.rlvl; save(); render(); }));
@@ -1023,16 +1167,23 @@
     $("#nextAnimeQuiz")?.addEventListener("click", () => { pickAnimeQuiz(); render(); });
 
     // Flashcards
+    $$("[data-fcdeck]").forEach((b) => b.addEventListener("click", () => { state.fcDeck = b.dataset.fcdeck; state.fcFilter = "ALL"; state.fcIndex = 0; state.fcFlipped = false; save(); render(); }));
     $$("[data-flvl]").forEach((b) => b.addEventListener("click", () => { state.fcFilter = b.dataset.flvl; state.fcIndex = 0; state.fcFlipped = false; save(); render(); }));
     $("#fcBox")?.addEventListener("click", () => { state.fcFlipped = !state.fcFlipped; render(); });
     $("#fcRepeat")?.addEventListener("click", () => { state.fcIndex += 1; state.fcFlipped = false; render(); });
     $("#fcKnow")?.addEventListener("click", (e) => {
       const vid = e.currentTarget.dataset.vid;
-      const was = !!state.vocabKnown[vid];
-      state.vocabKnown[vid] = true;
+      if (state.fcDeck === "grammar") {
+        if (!state.grammarDone) state.grammarDone = {};
+        const was = !!state.grammarDone[vid];
+        state.grammarDone[vid] = true;
+        if (!was) addXp(5, "Грамматика"); else save();
+      } else {
+        const was = !!state.vocabKnown[vid];
+        state.vocabKnown[vid] = true;
+        if (!was) addXp(5, "Слово"); else save();
+      }
       state.fcIndex += 1; state.fcFlipped = false;
-      if (!was) addXp(5, "Слово");
-      else save();
       render();
     });
   }
@@ -1093,9 +1244,9 @@
         hits.push({ label: `${k.c} — ${k.m}`, meta: `Кандзи · ${k.l}`, action: () => openKanjiModal(k.c) });
       }
     });
-    DATA.grammar.forEach((g) => {
-      if (g.pattern.toLowerCase().includes(term) || g.title.toLowerCase().includes(term) || g.note.toLowerCase().includes(term)) {
-        hits.push({ label: `${g.pattern} — ${g.title}`, meta: `Грамматика · ${g.level}`, action: () => { state.grammarFilter = "ALL"; setView("grammar"); } });
+    GRAMMAR_DB.forEach((g) => {
+      if (g.pattern.toLowerCase().includes(term) || g.title.toLowerCase().includes(term) || g.summary.toLowerCase().includes(term)) {
+        hits.push({ label: `${g.pattern} — ${g.title}`, meta: `Грамматика · ${g.level}`, action: () => setView("grammar-page", g.id) });
       }
     });
     DATA.lessons.forEach((l) => {
