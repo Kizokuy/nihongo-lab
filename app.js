@@ -29,6 +29,7 @@
     readingFilter: "ALL",
     animeFilter: "ALL",
     showFurigana: true,
+    lessonsCollapsed: { "0": false, "N5": false, "N4": true, "N3": true, "N2": true, "N1": true },
     fcDeck: "vocab",
     fcFilter: "ALL",
     fcIndex: 0,
@@ -38,7 +39,11 @@
   let state = { ...defaultState };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem("nihongo_lab_state_v1") || "{}");
-    state = { ...defaultState, ...saved };
+    state = {
+      ...defaultState,
+      ...saved,
+      lessonsCollapsed: { ...defaultState.lessonsCollapsed, ...(saved.lessonsCollapsed || {}) }
+    };
   } catch {}
 
   const save = () => {
@@ -51,7 +56,10 @@
   const ICO = {
     sound: `<svg class="ico-inline" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
     play: `<svg class="ico-inline" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
-    check: `<svg class="ico-inline" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`
+    check: `<svg class="ico-inline" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+    chevron: `<svg class="ico-inline lg-chevron" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>`,
+    translate: `<svg class="ico-inline" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>`,
+    notes: `<svg class="ico-inline" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`
   };
 
 
@@ -219,6 +227,19 @@
   function applyTheme() {
     document.body.classList.toggle("dark", state.theme === "dark");
     document.body.classList.toggle("audio-off", !state.audioEnabled);
+    document.body.classList.toggle("no-furigana", !state.showFurigana);
+    const fb = $("#furiganaToggleBtn");
+    if (fb) {
+      fb.classList.toggle("is-off", !state.showFurigana);
+      fb.setAttribute("aria-pressed", state.showFurigana ? "true" : "false");
+      fb.title = state.showFurigana
+        ? "Фуригана: вкл (нажми, чтобы скрыть)"
+        : "Фуригана: выкл (наведи на слово или нажми, чтобы включить)";
+    }
+    const tf = $("#toggleFurigana");
+    if (tf) tf.textContent = state.showFurigana ? "Скрыть фуригану" : "Показать фуригану";
+    const tfa = $("#toggleFuriganaAnime");
+    if (tfa) tfa.textContent = state.showFurigana ? "Скрыть фуригану" : "Показать фуригану";
     const ab = $("#audioToggleBtn");
     if (ab) ab.title = state.audioEnabled ? "Озвучка: вкл (нажми, чтобы выключить)" : "Озвучка: выкл (нажми, чтобы включить)";
     const icon = $("#themeIcon");
@@ -455,34 +476,49 @@
   // Lessons list view
   function renderLessons() {
     const groups = ["0", "N5", "N4", "N3", "N2", "N1"];
+    const collapsedMap = state.lessonsCollapsed || {};
     return `
       <div class="page-head">
         <div>
           <h1>План уроков</h1>
-          <p>Каждый урок Этапа 0 и N5 открывается на отдельной интерактивной странице</p>
+          <p>Каждый уровень можно сворачивать. Уроки открываются на отдельной интерактивной странице.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-subtle" id="expandAllLessons">Развернуть все</button>
+          <button class="btn-subtle" id="collapseAllLessons">Свернуть все</button>
         </div>
       </div>
       ${groups.map((lvl) => {
         const items = DATA.lessons.filter((l) => l.level === lvl);
         const done = items.filter((l) => state.lessonsDone[l.id]).length;
+        const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+        const isCollapsed = !!collapsedMap[lvl];
         return `
-          <div class="card" style="padding:0;margin-bottom:16px;overflow:hidden;">
-            <div style="padding:14px 18px;background:var(--surface-alt);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);">
-              <strong>${lvl === "0" ? "Этап 0 — Старт и азбуки" : "JLPT " + lvl}</strong>
-              <span class="pill">${done} / ${items.length}</span>
+          <div class="card lesson-group-card ${isCollapsed ? "is-collapsed" : ""}">
+            <button type="button" class="lesson-group-head" data-toggle-lgroup="${lvl}" aria-expanded="${!isCollapsed}">
+              <span class="lesson-group-title">
+                ${ICO.chevron}
+                <strong>${lvl === "0" ? "Этап 0 — Старт и азбуки" : "JLPT " + lvl}</strong>
+              </span>
+              <span class="lesson-group-meta">
+                <span class="lesson-group-bar"><span style="width:${pct}%"></span></span>
+                <span class="pill">${done} / ${items.length}</span>
+              </span>
+            </button>
+            <div class="lesson-group-body ${isCollapsed ? "collapsed" : ""}">
+              ${items.map((l) => {
+                const hasDetail = !!(window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]);
+                return `
+                  <div class="lesson-row">
+                    <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${state.lessonsDone[l.id] ? "checked" : ""} />
+                    <div class="lesson-body" ${hasDetail ? `data-open-lesson="${l.id}" style="cursor:pointer;"` : ""}>
+                      <div class="lesson-title">${l.title}</div>
+                      <div class="lesson-desc">${l.desc}</div>
+                    </div>
+                    ${hasDetail ? `<button class="btn-subtle" data-open-lesson="${l.id}" style="flex-shrink:0;">Открыть →</button>` : ""}
+                  </div>`;
+              }).join("")}
             </div>
-            ${items.map((l) => {
-              const hasDetail = !!(window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]);
-              return `
-                <div class="lesson-row">
-                  <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${state.lessonsDone[l.id] ? "checked" : ""} />
-                  <div class="lesson-body" ${hasDetail ? `data-open-lesson="${l.id}" style="cursor:pointer;"` : ""}>
-                    <div class="lesson-title">${l.title}</div>
-                    <div class="lesson-desc">${l.desc}</div>
-                  </div>
-                  ${hasDetail ? `<button class="btn-subtle" data-open-lesson="${l.id}" style="flex-shrink:0;">Открыть страницу →</button>` : ""}
-                </div>`;
-            }).join("")}
           </div>
         `;
       }).join("")}
@@ -1123,9 +1159,25 @@
                 <button class="btn-subtle" data-rdone="${r.id}">${done ? `${ICO.check} Прочитано` : "Прочитано (+15 XP)"}</button>
               </div>
             </div>
-            <div class="reading-text ${state.showFurigana ? "" : "no-furigana"}">${r.html}</div>
-            <details style="margin-bottom:8px;"><summary style="cursor:pointer;font-weight:600;font-size:14px;">Показать перевод</summary><p style="margin:8px 0 0;font-size:14px;color:var(--text-muted);">${r.translation}</p></details>
-            <details><summary style="cursor:pointer;font-weight:600;font-size:14px;">Показать разбор</summary><ul class="breakdown-list">${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul></details>
+            <div class="reading-text">${r.html}</div>
+            <div class="reveal-stack">
+              <details class="reveal-box reveal-translation">
+                <summary class="reveal-summary">
+                  <span class="reveal-label">${ICO.translate} Перевод</span>
+                  ${ICO.chevron}
+                </summary>
+                <div class="reveal-body">${r.translation}</div>
+              </details>
+              <details class="reveal-box reveal-notes">
+                <summary class="reveal-summary">
+                  <span class="reveal-label">${ICO.notes} Разбор текста</span>
+                  ${ICO.chevron}
+                </summary>
+                <div class="reveal-body">
+                  <ul class="breakdown-list">${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul>
+                </div>
+              </details>
+            </div>
           </div>
         `;
       }).join("")}
@@ -1181,13 +1233,19 @@
                   <span class="manga-panel-num">0${i + 1}</span>
                   <span class="manga-sfx">${p.sfx}</span>
                   <div class="manga-speaker">${p.speaker}</div>
-                  <div class="manga-bubble ${state.showFurigana ? "" : "no-furigana"}">${p.line}</div>
+                  <div class="manga-bubble">${p.line}</div>
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
                     <button class="audio-btn" data-speak="${p.plain}">${ICO.sound} Реплика</button>
                   </div>
-                  <details><summary style="cursor:pointer;font-size:12.5px;font-weight:600;">Перевод и разбор</summary>
-                    <div style="font-size:13px;margin-top:6px;"><strong>${p.ru}</strong></div>
-                    <div class="manga-note" style="margin-top:4px;">${p.note}</div>
+                  <details class="reveal-box reveal-manga">
+                    <summary class="reveal-summary">
+                      <span class="reveal-label">${ICO.translate} Перевод и разбор</span>
+                      ${ICO.chevron}
+                    </summary>
+                    <div class="reveal-body">
+                      <div style="font-size:13.5px;margin-bottom:6px;color:var(--text);"><strong>${p.ru}</strong></div>
+                      <div class="manga-note">${p.note}</div>
+                    </div>
                   </details>
                 </div>
               `).join("")}
@@ -1530,6 +1588,23 @@
     $("#nextQuiz")?.addEventListener("click", () => { pickQuizItem(); render(); });
 
     // Lessons list
+    $$("[data-toggle-lgroup]").forEach((btn) => btn.addEventListener("click", () => {
+      const lvl = btn.dataset.toggleLgroup;
+      if (!state.lessonsCollapsed) state.lessonsCollapsed = {};
+      state.lessonsCollapsed[lvl] = !state.lessonsCollapsed[lvl];
+      save();
+      render();
+    }));
+    $("#expandAllLessons")?.addEventListener("click", () => {
+      state.lessonsCollapsed = { "0": false, "N5": false, "N4": false, "N3": false, "N2": false, "N1": false };
+      save();
+      render();
+    });
+    $("#collapseAllLessons")?.addEventListener("click", () => {
+      state.lessonsCollapsed = { "0": true, "N5": true, "N4": true, "N3": true, "N2": true, "N1": true };
+      save();
+      render();
+    });
     $$("[data-lesson]").forEach((cb) => cb.addEventListener("change", () => {
       const was = !!state.lessonsDone[cb.dataset.lesson];
       state.lessonsDone[cb.dataset.lesson] = cb.checked;
@@ -1608,7 +1683,7 @@
 
     // Reading
     $$("[data-rlvl]").forEach((b) => b.addEventListener("click", () => { state.readingFilter = b.dataset.rlvl; save(); render(); }));
-    $("#toggleFurigana")?.addEventListener("click", () => { state.showFurigana = !state.showFurigana; save(); render(); });
+    $("#toggleFurigana")?.addEventListener("click", () => { state.showFurigana = !state.showFurigana; applyTheme(); save(); });
     $$("[data-rdone]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.rdone;
       const nextVal = !state.readingsDone[id];
@@ -1619,7 +1694,7 @@
     }));
 
     // Anime Dojo
-    $("#toggleFuriganaAnime")?.addEventListener("click", () => { state.showFurigana = !state.showFurigana; save(); render(); });
+    $("#toggleFuriganaAnime")?.addEventListener("click", () => { state.showFurigana = !state.showFurigana; applyTheme(); save(); });
     $$("[data-acat]").forEach((b) => b.addEventListener("click", () => { state.animeFilter = b.dataset.acat; save(); render(); }));
     $$("[data-adone]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.adone;
@@ -1760,6 +1835,12 @@
   $$(".nav-btn, .tab-btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   $("#brandHome")?.addEventListener("click", () => setView("dashboard"));
   $("#themeToggle").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); save(); });
+  $("#furiganaToggleBtn")?.addEventListener("click", () => {
+    state.showFurigana = !state.showFurigana;
+    applyTheme();
+    save();
+    showToast(state.showFurigana ? "Фуригана включена" : "Фуригана скрыта (наведи, чтобы подглядеть)");
+  });
   $("#audioToggleBtn")?.addEventListener("click", () => { openVoiceModal(); });
   $("#modalBody").addEventListener("change", (e) => {
     if (e.target && e.target.id === "audioEnabledCheck") {
