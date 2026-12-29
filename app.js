@@ -643,6 +643,25 @@
         </div>
       ` : ""}
 
+      ${(() => {
+        const links = (window.NIHONGO_LESSON_GRAMMAR && window.NIHONGO_LESSON_GRAMMAR[l.id]) || [];
+        const gItems = links.map((gid) => GRAMMAR_DB.find((x) => x.id === gid)).filter(Boolean);
+        if (!gItems.length) return "";
+        return `
+          <div class="card lesson-section">
+            <h2>Грамматика этого урока (подробный разбор)</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${gItems.map((g) => `
+                <button class="btn-subtle" data-open-grammar="${g.id}" style="font-size:13px;">
+                  <span class="jp" style="color:var(--rose);font-weight:700;">${g.pattern}</span>
+                  <span>— ${g.title}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      })()}
+
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <button class="btn-primary" id="toggleLessonDonePage" data-lid="${l.id}">
           ${isDone ? `${ICO.check} Урок пройден (снять отметку)` : "Отметить урок пройденным (+30 XP)"}
@@ -1080,6 +1099,21 @@
           <ul class="breakdown-list">${g.tips.map((t) => `<li>${t}</li>`).join("")}</ul>
         </div>
       ` : ""}
+
+      ${(() => {
+        const map = window.NIHONGO_LESSON_GRAMMAR || {};
+        const lessonIds = Object.keys(map).filter((lid) => map[lid].includes(g.id));
+        const lItems = lessonIds.map((lid) => DATA.lessons.find((x) => x.id === lid)).filter(Boolean);
+        if (!lItems.length) return "";
+        return `
+          <div class="card lesson-section">
+            <h2>Изучается в уроках</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              ${lItems.map((ls) => `<button class="btn-subtle" data-open-lesson="${ls.id}">${ls.title} →</button>`).join("")}
+            </div>
+          </div>
+        `;
+      })()}
 
       <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <button class="btn-primary" id="toggleGrammarDone" data-gid="${g.id}">
