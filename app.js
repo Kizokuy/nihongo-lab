@@ -735,14 +735,67 @@
     `;
   }
 
+  const kanjiWordsCache = {};
+  const kanjiSvgCache = {};
+  let strokeAnimTimer = null;
+
+  async function fetchKanjiWords(ch) {
+    if (kanjiWordsCache[ch]) return kanjiWordsCache[ch];
+    try {
+      const r = await fetch(`https://kanjiapi.dev/v1/words/${encodeURIComponent(ch)}`);
+      if (!r.ok) return [];
+      const arr = await r.json();
+      kanjiWordsCache[ch] = Array.isArray(arr) ? arr.slice(0, 6) : [];
+      return kanjiWordsCache[ch];
+    } catch { return []; }
+  }
+
+  async function fetchKanjiSvg(ch) {
+    if (kanjiSvgCache[ch]) return kanjiSvgCache[ch];
+    const hex = ch.codePointAt(0).toString(16).padStart(5, "0");
+    try {
+      const r = await fetch(`https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@master/kanji/${hex}.svg`);
+      if (!r.ok) return null;
+      const raw = await r.text();
+      const idx = raw.indexOf("<svg");
+      const clean = idx >= 0 ? raw.slice(idx) : null;
+      kanjiSvgCache[ch] = clean;
+      return clean;
+    } catch { return null; }
+  }
+
+  function animateStrokes() {
+    clearInterval(strokeAnimTimer);
+    const paths = $$("#kmStrokeBox svg path");
+    if (!paths.length) return;
+    paths.forEach((p) => { p.classList.remove("stroke-active"); p.classList.add("stroke-dim"); });
+    let i = 0;
+    const step = () => {
+      if (i > 0) paths[i - 1].classList.remove("stroke-active");
+      if (i >= paths.length) { clearInterval(strokeAnimTimer); return; }
+      paths[i].classList.remove("stroke-dim");
+      paths[i].classList.add("stroke-active");
+      i += 1;
+    };
+    step();
+    strokeAnimTimer = setInterval(step, 520);
+  }
+
   function openKanjiModal(ch) {
+    clearInterval(strokeAnimTimer);
     const k = DATA.kanji.find((x) => x.c === ch) || { c: ch, l: "DB", m: "Из открытой базы KANJIDIC2", on: "—", kun: "—", ex: [] };
     const isLearned = !!state.kanjiLearned[k.c];
+    const sents = (window.NIHONGO_KANJI_SENTENCES && window.NIHONGO_KANJI_SENTENCES[ch]) || [];
     openModal(`
       <div style="text-align:center;">
         <span class="pill pill-${k.l.toLowerCase()}">${k.l === "DB" ? "KANJIDIC2" : k.l}</span>
-        <div class="modal-kanji-big">${k.c}</div>
-        <h2 style="margin:6px 0 12px;">${k.m}</h2>
+        <div style="margin:10px 0 6px;">
+          <div class="stroke-box" id="kmStrokeBox">
+            <div class="modal-kanji-big" style="font-size:66px;">${k.c}</div>
+          </div>
+          <button class="btn-subtle" id="kmAnimateBtn" style="font-size:12px;padding:5px 10px;">${ICO.play} Анимация порядка черт</button>
+        </div>
+        <h2 style="margin:8px 0 12px;">${k.m}</h2>
       </div>
       <div class="grid-2" style="margin-bottom:14px;">
         <div class="card" style="padding:10px 12px;box-shadow:none;"><small style="color:var(--text-muted);">Онъёми</small><div class="jp" style="font-weight:700;margin-top:2px;" id="kmOn">${k.on}</div></div>
@@ -752,8 +805,8 @@
         Подгружаю детали из KANJIDIC2…
       </div>
       ${k.ex && k.ex.length ? `
-        <div style="margin-bottom:16px;">
-          <strong style="font-size:13px;">Частые слова:</strong>
+        <div style="margin-bottom:14px;">
+          <strong style="font-size:13px;">Частые слова (RU):</strong>
           ${k.ex.map(([w, r, m]) => `
             <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <div><strong class="jp">${w}</strong> <span style="color:var(--text-muted);font-size:12px;">(${r})</span> — ${m}</div>
@@ -762,10 +815,32 @@
           `).join("")}
         </div>
       ` : ""}
+      <div id="kmExtraWords" style="margin-bottom:14px;"></div>
+      ${sents.length ? `
+        <div style="margin-bottom:16px;">
+          <strong style="font-size:13px;">Предложения с этим кандзи:</strong>
+          ${sents.map(([jp, read, ru]) => `
+            <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div>
+                <div class="jp" style="font-weight:600;">${jp}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);">${read}</div>
+                <div style="font-size:12.5px;">${ru}</div>
+              </div>
+              <button class="audio-btn" data-speak="${jp}">${ICO.sound}</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : `<div id="kmAutoSent" style="margin-bottom:16px;"></div>`}
       <button class="btn-primary" id="toggleKanjiLearned" data-ch="${k.c}" style="width:100%;">
         ${isLearned ? `${ICO.check} Выучено (снять отметку)` : "Отметить как выученный (+10 XP)"}
       </button>
     `);
+
+    fetchKanjiSvg(ch).then((svg) => {
+      const box = $("#kmStrokeBox");
+      if (!box || !svg) return;
+      box.innerHTML = svg;
+    });
 
     fetchKanjiExtra(ch).then((d) => {
       const box = $("#kmApiInfo");
@@ -782,6 +857,42 @@
       if (d.heisig_en) parts.push(`<strong>Ключ Heisig:</strong> ${d.heisig_en}`);
       if (d.meanings && d.meanings.length) parts.push(`<br><strong>EN (KANJIDIC2):</strong> ${d.meanings.slice(0, 6).join(", ")}`);
       box.innerHTML = parts.join(" · ") || "Дополнительных полей нет.";
+    });
+
+    fetchKanjiWords(ch).then((words) => {
+      const wBox = $("#kmExtraWords");
+      if (!wBox || !words.length) return;
+      const items = words.map((item) => {
+        const v = (item.variants && item.variants[0]) || {};
+        const written = v.written || ch;
+        const pron = v.pronounced || "";
+        const gloss = (item.meanings && item.meanings[0] && item.meanings[0].glosses) ? item.meanings[0].glosses.slice(0, 2).join(", ") : "";
+        return { written, pron, gloss };
+      });
+      wBox.innerHTML = `
+        <strong style="font-size:13px;">Ещё слова из KANJIDIC2 / JMdict:</strong>
+        ${items.map((it) => `
+          <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div><strong class="jp">${it.written}</strong> <span style="color:var(--text-muted);font-size:12px;">(${it.pron})</span>${it.gloss ? " — " + it.gloss : ""}</div>
+            <button class="audio-btn" data-speak="${it.written}">${ICO.sound}</button>
+          </div>
+        `).join("")}
+      `;
+      const autoBox = $("#kmAutoSent");
+      if (autoBox && items[0]) {
+        const w = items[0].written;
+        const sent = `「${w}」という言葉をよく使います。`;
+        autoBox.innerHTML = `
+          <strong style="font-size:13px;">Пример в контексте:</strong>
+          <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div class="jp" style="font-weight:600;">${sent}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);">Слово «${w}» (${items[0].pron}) часто используют в речи.</div>
+            </div>
+            <button class="audio-btn" data-speak="${sent}">${ICO.sound}</button>
+          </div>
+        `;
+      }
     });
   }
 
@@ -1383,6 +1494,7 @@
   $("#modalBody").addEventListener("click", (e) => {
     const sp = e.target.closest("[data-speak]");
     if (sp) { speak(sp.dataset.speak); return; }
+    if (e.target.closest("#kmAnimateBtn")) { animateStrokes(); return; }
     if (e.target.closest("#testVoiceBtn")) {
       const sel = $("#voiceSelect");
       const curM = state.mentor || "yuu";
