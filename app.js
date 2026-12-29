@@ -1170,11 +1170,59 @@
               </details>
               <details class="reveal-box reveal-notes">
                 <summary class="reveal-summary">
-                  <span class="reveal-label">${ICO.notes} Разбор текста</span>
+                  <span class="reveal-label">${ICO.notes} Подробный разбор текста</span>
                   ${ICO.chevron}
                 </summary>
                 <div class="reveal-body">
-                  <ul class="breakdown-list">${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul>
+                  ${(() => {
+                    const bd = window.NIHONGO_READING_BREAKDOWNS && window.NIHONGO_READING_BREAKDOWNS[r.id];
+                    if (!bd) return `<ul class="breakdown-list">${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul>`;
+                    const gHtml = bd.grammar && bd.grammar.length ? `
+                      <div class="bd-section">
+                        <div class="bd-title">Основная грамматика</div>
+                        <div class="bd-grammar-list">
+                          ${bd.grammar.map((g) => `
+                            <div class="bd-grammar-item">
+                              <div class="bd-grammar-top">
+                                <span class="bd-pat jp">${g.pat}</span>
+                                ${g.gid ? `<button type="button" class="bd-glink" data-open-grammar="${g.gid}">Открыть правило →</button>` : ""}
+                              </div>
+                              <div class="bd-exp">${g.exp}</div>
+                            </div>
+                          `).join("")}
+                        </div>
+                      </div>` : "";
+                    const vHtml = bd.vocab && bd.vocab.length ? `
+                      <div class="bd-section">
+                        <div class="bd-title">Ключевая лексика</div>
+                        <div class="bd-vocab-grid">
+                          ${bd.vocab.map((w) => `
+                            <div class="bd-vocab-chip">
+                              <span class="bd-w-jp jp">${w.jp}</span>
+                              <span class="bd-w-rd">${w.read}</span>
+                              <span class="bd-w-ru">${w.ru}</span>
+                            </div>
+                          `).join("")}
+                        </div>
+                      </div>` : "";
+                    const rHtml = (bd.rest && bd.rest.length) || (bd.phrases && bd.phrases.length) ? `
+                      <div class="bd-section bd-section-minor">
+                        <div class="bd-title bd-title-minor">Остальные слова и фразы (без белых пятен)</div>
+                        ${bd.rest && bd.rest.length ? `
+                          <div class="bd-rest-list">
+                            ${bd.rest.map((w) => `
+                              <span class="bd-rest-item"><strong class="jp">${w.jp}</strong> <small>${w.read}</small> — ${w.ru}</span>
+                            `).join("")}
+                          </div>` : ""}
+                        ${bd.phrases && bd.phrases.length ? `
+                          <div class="bd-phrases">
+                            ${bd.phrases.map((ph) => `
+                              <div class="bd-phrase-row"><span class="jp">${ph.jp}</span><span class="bd-phrase-sep">→</span><span>${ph.ru}</span></div>
+                            `).join("")}
+                          </div>` : ""}
+                      </div>` : "";
+                    return gHtml + vHtml + rHtml;
+                  })()}
                 </div>
               </details>
             </div>
