@@ -724,6 +724,11 @@ ruby rt { font-family: "Noto Sans JP", sans-serif; font-size: 0.52em; color: var
 .tab-btn .tab-ico { font-family: var(--font-serif); font-size: 17px; line-height: 1; }
 .tab-btn.active { color: #fff; font-weight: 600; }
 
+body.audio-off .audio-btn:not([data-open-voice]),
+body.audio-off #playAllExamples,
+body.audio-off [data-speak-seq] {
+  display: none !important;
+}
 .hidden { display: none !important; }
 
 @media (max-width: 860px) {
