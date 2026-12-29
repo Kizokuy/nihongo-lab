@@ -935,6 +935,223 @@ body.dark .sakura-bg span:nth-child(n+7):nth-child(-n+12) {
   .sensei-avatar img, .status-dot, .bar-fill, .sakura-bg span { animation: none !important; }
 }
 
+/* v21: Header Furigana toggle + hover-to-peek */
+.furi-toggle-btn {
+  position: relative;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--rose);
+  border-color: rgba(184, 74, 100, 0.35);
+  background: var(--rose-soft);
+}
+.furi-toggle-btn .furi-glyph {
+  line-height: 1;
+  display: inline-block;
+  transform: translateY(-0.5px);
+}
+.furi-toggle-btn.is-off {
+  color: var(--text-muted);
+  border-color: var(--border);
+  background: transparent;
+}
+.furi-toggle-btn.is-off::after {
+  content: "";
+  position: absolute;
+  width: 66%;
+  height: 1.8px;
+  background: var(--text-muted);
+  transform: rotate(-40deg);
+  border-radius: 2px;
+  opacity: 0.78;
+}
+
+body.no-furigana ruby,
+.reading-text.no-furigana ruby,
+.manga-bubble.no-furigana ruby {
+  border-bottom: 1px dotted rgba(184, 74, 100, 0.32);
+  cursor: help;
+}
+body.no-furigana ruby rt,
+.reading-text.no-furigana rt,
+.manga-bubble.no-furigana rt {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.14s ease;
+}
+body.no-furigana ruby:hover rt,
+body.no-furigana ruby:focus-within rt,
+.reading-text.no-furigana ruby:hover rt,
+.manga-bubble.no-furigana ruby:hover rt {
+  opacity: 1;
+  visibility: visible;
+  color: var(--rose);
+}
+
+/* v21: Collapsible lesson level groups */
+.lesson-group-card {
+  padding: 0;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.lesson-group-head {
+  width: 100%;
+  border: 0;
+  background: var(--surface-alt);
+  color: var(--text);
+  padding: 13px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: 15px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.14s ease;
+}
+.lesson-group-card.is-collapsed .lesson-group-head {
+  border-bottom-color: transparent;
+}
+.lesson-group-head:hover {
+  background: var(--rose-soft);
+}
+.lesson-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.lesson-group-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.lesson-group-bar {
+  width: 68px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(120, 115, 135, 0.22);
+  overflow: hidden;
+}
+.lesson-group-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--rose), var(--accent));
+  transition: width 0.25s ease;
+}
+.lg-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+}
+.lesson-group-card.is-collapsed .lg-chevron {
+  transform: rotate(-90deg);
+}
+.lesson-group-body.collapsed {
+  display: none;
+}
+
+/* v21: Redesigned Translation & Breakdown disclosure controls */
+.reveal-stack {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.reveal-box {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.reveal-box:hover {
+  border-color: rgba(184, 74, 100, 0.34);
+}
+.reveal-box[open] {
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+}
+.reveal-translation[open] {
+  border-color: rgba(184, 74, 100, 0.38);
+}
+.reveal-notes[open] {
+  border-color: rgba(61, 74, 117, 0.38);
+}
+.reveal-manga {
+  margin-top: 8px;
+  background: var(--surface-solid);
+}
+.reveal-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 9px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  user-select: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.reveal-summary::-webkit-details-marker {
+  display: none;
+}
+.reveal-summary:hover {
+  background: var(--rose-soft);
+}
+.reveal-notes .reveal-summary:hover {
+  background: rgba(61, 74, 117, 0.1);
+}
+.reveal-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.reveal-translation .reveal-label svg {
+  color: var(--rose);
+}
+.reveal-notes .reveal-label svg {
+  color: var(--accent);
+}
+.reveal-manga .reveal-summary {
+  padding: 7px 11px;
+  font-size: 12.5px;
+}
+.reveal-box .lg-chevron {
+  transform: rotate(0deg);
+}
+.reveal-box[open] > .reveal-summary .lg-chevron {
+  transform: rotate(180deg);
+}
+.reveal-body {
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-muted);
+  animation: revealFade 0.18s ease;
+}
+.reveal-body .breakdown-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+.reveal-body .breakdown-list li + li {
+  margin-top: 4px;
+}
+@keyframes revealFade {
+  from { opacity: 0; transform: translateY(-3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 @media (max-width: 860px) {
   .desktop-nav { display: none; }
   .mobile-tabbar { display: flex; }
@@ -946,4 +1163,5 @@ body.dark .sakura-bg span:nth-child(n+7):nth-child(-n+12) {
 }
 @media (max-width: 480px) {
   .sensei-banner { flex-direction: column; align-items: flex-start; }
+  .lesson-group-bar { display: none; }
 }
