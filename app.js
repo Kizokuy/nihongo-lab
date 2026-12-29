@@ -1938,4 +1938,99 @@
       setView(state.view || "dashboard", null, false);
     }
   }
+
+  // Auto-update system (Service Worker + version.json check, GeulSpace-style)
+  const APP_VERSION = "24.0";
+  let waitingWorker = null;
+  let dismissedVersion = "";
+  let reloadingForUpdate = false;
+
+  function showUpdateBanner(newVer) {
+    const banner = $("#updateBanner");
+    const txt = $("#updateBannerText");
+    if (!banner || (newVer && dismissedVersion === newVer)) return;
+    if (txt) txt.textContent = newVer ? `Доступно обновление v${newVer}` : "Доступно обновление";
+    banner.dataset.version = newVer || "new";
+    banner.classList.remove("hidden");
+  }
+
+  async function applyUpdate() {
+    if (waitingWorker) {
+      waitingWorker.postMessage("SKIP_WAITING");
+      setTimeout(() => { if (!reloadingForUpdate) window.location.reload(); }, 700);
+      return;
+    }
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch {}
+    const url = new URL(window.location.href);
+    url.searchParams.set("v", String(Date.now()));
+    window.location.replace(url.toString());
+  }
+
+  async function checkVersionJson() {
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const info = await res.json();
+      if (info && info.version && String(info.version) !== APP_VERSION) {
+        showUpdateBanner(String(info.version));
+      }
+    } catch {}
+  }
+
+  $("#updateApplyBtn")?.addEventListener("click", applyUpdate);
+  $("#updateDismissBtn")?.addEventListener("click", () => {
+    const banner = $("#updateBanner");
+    if (banner) {
+      dismissedVersion = banner.dataset.version || "new";
+      banner.classList.add("hidden");
+    }
+  });
+
+  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").then((reg) => {
+        if (reg.waiting) {
+          waitingWorker = reg.waiting;
+          showUpdateBanner("");
+        }
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", () => {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) {
+              waitingWorker = nw;
+              showUpdateBanner("");
+            }
+          });
+        });
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            reg.update().catch(() => {});
+            checkVersionJson();
+          }
+        });
+        setInterval(() => {
+          reg.update().catch(() => {});
+          checkVersionJson();
+        }, 180000);
+      }).catch(() => {});
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloadingForUpdate) return;
+        reloadingForUpdate = true;
+        window.location.reload();
+      });
+    } else {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkVersionJson();
+      });
+      setInterval(checkVersionJson, 180000);
+    }
+    setTimeout(checkVersionJson, 3000);
+  }
 })();
