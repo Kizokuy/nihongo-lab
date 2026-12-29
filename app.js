@@ -600,6 +600,20 @@
   }
 
   // Kanji
+  const kanjiApiCache = {};
+  async function fetchKanjiExtra(ch) {
+    if (kanjiApiCache[ch]) return kanjiApiCache[ch];
+    try {
+      const r1 = await fetch(`https://kanjiapi.dev/v1/kanji/${encodeURIComponent(ch)}`);
+      if (!r1.ok) return null;
+      const d = await r1.json();
+      kanjiApiCache[ch] = d;
+      return d;
+    } catch {
+      return null;
+    }
+  }
+
   function renderKanji() {
     const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
     const items = DATA.kanji.filter((k) => state.kanjiFilter === "ALL" || k.l === state.kanjiFilter);
@@ -607,7 +621,11 @@
       <div class="page-head">
         <div>
           <h1>Иероглифы (漢字)</h1>
-          <p>База ${DATA.kanji.length} кандзи с чтениями, словами-примерами и озвучкой</p>
+          <p>${DATA.kanji.length} офлайн-кандзи с русскими значениями + живая подгрузка деталей из открытой базы KANJIDIC2 (kanjiapi.dev)</p>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input id="kanjiLookupInput" placeholder="Любой кандзи (напр. 侍)" maxlength="1" style="width:165px;padding:7px 10px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;" />
+          <button class="btn-subtle" id="kanjiLookupBtn">Найти</button>
         </div>
       </div>
       <div class="chips">
@@ -626,32 +644,53 @@
   }
 
   function openKanjiModal(ch) {
-    const k = DATA.kanji.find((x) => x.c === ch);
-    if (!k) return;
+    const k = DATA.kanji.find((x) => x.c === ch) || { c: ch, l: "DB", m: "Из открытой базы KANJIDIC2", on: "—", kun: "—", ex: [] };
     const isLearned = !!state.kanjiLearned[k.c];
     openModal(`
       <div style="text-align:center;">
-        <span class="pill pill-${k.l.toLowerCase()}">${k.l}</span>
+        <span class="pill pill-${k.l.toLowerCase()}">${k.l === "DB" ? "KANJIDIC2" : k.l}</span>
         <div class="modal-kanji-big">${k.c}</div>
         <h2 style="margin:6px 0 12px;">${k.m}</h2>
       </div>
       <div class="grid-2" style="margin-bottom:14px;">
-        <div class="card" style="padding:10px 12px;box-shadow:none;"><small style="color:var(--text-muted);">Онъёми</small><div class="jp" style="font-weight:700;margin-top:2px;">${k.on}</div></div>
-        <div class="card" style="padding:10px 12px;box-shadow:none;"><small style="color:var(--text-muted);">Кунъёми</small><div class="jp" style="font-weight:700;margin-top:2px;">${k.kun}</div></div>
+        <div class="card" style="padding:10px 12px;box-shadow:none;"><small style="color:var(--text-muted);">Онъёми</small><div class="jp" style="font-weight:700;margin-top:2px;" id="kmOn">${k.on}</div></div>
+        <div class="card" style="padding:10px 12px;box-shadow:none;"><small style="color:var(--text-muted);">Кунъёми</small><div class="jp" style="font-weight:700;margin-top:2px;" id="kmKun">${k.kun}</div></div>
       </div>
-      <div style="margin-bottom:16px;">
-        <strong style="font-size:13px;">Частые слова:</strong>
-        ${k.ex.map(([w, r, m]) => `
-          <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div><strong class="jp">${w}</strong> <span style="color:var(--text-muted);font-size:12px;">(${r})</span> — ${m}</div>
-            <button class="audio-btn" data-speak="${w}">${ICO.sound}</button>
-          </div>
-        `).join("")}
+      <div id="kmApiInfo" style="margin-bottom:14px;font-size:12.5px;color:var(--text-muted);padding:9px 12px;border-radius:10px;background:var(--surface-alt);">
+        Подгружаю детали из KANJIDIC2…
       </div>
+      ${k.ex && k.ex.length ? `
+        <div style="margin-bottom:16px;">
+          <strong style="font-size:13px;">Частые слова:</strong>
+          ${k.ex.map(([w, r, m]) => `
+            <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div><strong class="jp">${w}</strong> <span style="color:var(--text-muted);font-size:12px;">(${r})</span> — ${m}</div>
+              <button class="audio-btn" data-speak="${w}">${ICO.sound}</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
       <button class="btn-primary" id="toggleKanjiLearned" data-ch="${k.c}" style="width:100%;">
         ${isLearned ? `${ICO.check} Выучено (снять отметку)` : "Отметить как выученный (+10 XP)"}
       </button>
     `);
+
+    fetchKanjiExtra(ch).then((d) => {
+      const box = $("#kmApiInfo");
+      if (!box || !$("#modalBackdrop") || $("#modalBackdrop").classList.contains("hidden")) return;
+      if (!d) { box.textContent = "Доп. данные KANJIDIC2 сейчас недоступны (офлайн)."; return; }
+      const onEl = $("#kmOn");
+      const kunEl = $("#kmKun");
+      if (onEl && (!k.on || k.on === "—") && d.on_readings && d.on_readings.length) onEl.textContent = d.on_readings.join(", ");
+      if (kunEl && (!k.kun || k.kun === "—") && d.kun_readings && d.kun_readings.length) kunEl.textContent = d.kun_readings.join(", ");
+      const parts = [];
+      if (d.stroke_count) parts.push(`<strong>Черт:</strong> ${d.stroke_count}`);
+      if (d.grade) parts.push(`<strong>Класс (Япония):</strong> ${d.grade}`);
+      if (d.jlpt) parts.push(`<strong>JLPT (старый):</strong> ${d.jlpt}`);
+      if (d.heisig_en) parts.push(`<strong>Ключ Heisig:</strong> ${d.heisig_en}`);
+      if (d.meanings && d.meanings.length) parts.push(`<br><strong>EN (KANJIDIC2):</strong> ${d.meanings.slice(0, 6).join(", ")}`);
+      box.innerHTML = parts.join(" · ") || "Дополнительных полей нет.";
+    });
   }
 
   // Grammar Index & Dedicated Deep Grammar Page
@@ -1117,6 +1156,10 @@
     // Kanji
     $$("[data-klvl]").forEach((b) => b.addEventListener("click", () => { state.kanjiFilter = b.dataset.klvl; save(); render(); }));
     $$("[data-kanji]").forEach((t) => t.addEventListener("click", () => openKanjiModal(t.dataset.kanji)));
+    $("#kanjiLookupBtn")?.addEventListener("click", () => {
+      const val = ($("#kanjiLookupInput")?.value || "").trim();
+      if (val) openKanjiModal(val[0]);
+    });
 
     // Grammar
     $$("[data-glvl]").forEach((b) => b.addEventListener("click", () => { state.grammarFilter = b.dataset.glvl; save(); render(); }));
