@@ -2,33 +2,34 @@
 
 :root {
   color-scheme: light;
-  --bg: #f3f2f7;
-  --bg-glow-1: rgba(201, 64, 96, 0.08);
-  --bg-glow-2: rgba(74, 94, 158, 0.09);
-  --surface: rgba(255, 255, 255, 0.90);
-  --surface-solid: #ffffff;
-  --surface-alt: #f5f4f9;
-  --header-bg: rgba(21, 23, 34, 0.94);
-  --header-text: #f3f2f7;
-  --header-muted: rgba(243, 242, 247, 0.64);
-  --text: #1c1e2a;
-  --text-muted: #66687e;
-  --border: rgba(28, 30, 42, 0.08);
-  --border-strong: rgba(28, 30, 42, 0.14);
-  --accent: #3d4f8a;           /* twilight indigo */
-  --accent-hover: #2f3e70;
-  --accent-soft: rgba(61, 79, 138, 0.10);
-  --rose: #c94060;             /* refined sakura-crimson */
-  --rose-soft: rgba(201, 64, 96, 0.10);
-  --gold: #b07a32;
-  --gold-soft: rgba(176, 122, 50, 0.12);
-  --ok: #267355;
-  --ok-soft: rgba(38, 115, 85, 0.11);
-  --err: #b8324a;
-  --err-soft: rgba(184, 50, 74, 0.11);
-  --shadow: 0 10px 30px rgba(24, 26, 42, 0.06), 0 1px 2px rgba(24, 26, 42, 0.04);
-  --shadow-sm: 0 2px 10px rgba(24, 26, 42, 0.05);
-  --radius: 16px;
+  /* v20 Muted Twilight-Washi — softer, less glaring, more atmospheric anime */
+  --bg: #e4e1e8;
+  --bg-glow-1: rgba(184, 74, 100, 0.09);
+  --bg-glow-2: rgba(68, 82, 130, 0.11);
+  --surface: rgba(238, 236, 241, 0.92);
+  --surface-solid: #efedf2;
+  --surface-alt: #e3e0e8;
+  --header-bg: rgba(20, 21, 30, 0.96);
+  --header-text: #eceaf0;
+  --header-muted: rgba(236, 234, 240, 0.62);
+  --text: #20212b;
+  --text-muted: #5d5f72;
+  --border: rgba(32, 33, 43, 0.10);
+  --border-strong: rgba(32, 33, 43, 0.17);
+  --accent: #3d4a75;           /* muted slate indigo */
+  --accent-hover: #2f3a5e;
+  --accent-soft: rgba(61, 74, 117, 0.11);
+  --rose: #b84a64;             /* muted dusk rose */
+  --rose-soft: rgba(184, 74, 100, 0.11);
+  --gold: #9a6d30;
+  --gold-soft: rgba(154, 109, 48, 0.13);
+  --ok: #2c6e53;
+  --ok-soft: rgba(44, 110, 83, 0.12);
+  --err: #a8384d;
+  --err-soft: rgba(168, 56, 77, 0.12);
+  --shadow: 0 8px 24px rgba(24, 25, 38, 0.07), 0 1px 2px rgba(24, 25, 38, 0.04);
+  --shadow-sm: 0 2px 8px rgba(24, 25, 38, 0.05);
+  --radius: 15px;
   --radius-sm: 10px;
   --font: "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Noto Serif JP", "Hiragino Mincho ProN", Georgia, serif;
@@ -428,36 +429,89 @@ body {
 .mentor-role { font-size: 11px; color: var(--rose); font-weight: 600; margin-top: 2px; }
 .mentor-tag { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 
-/* Single-surface Mentor Banner (zero box-inside-box clutter!) */
+/* Visual Novel Mentor Stage — larger character portrait, soft feathered mask (no harsh box!) */
 .sensei-banner {
+  position: relative;
   display: flex;
   flex-direction: row;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  margin-bottom: 18px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--rose);
-  border-radius: 14px;
-  box-shadow: var(--shadow-sm);
+  align-items: flex-end;
+  gap: 20px;
+  padding: 0 24px 0 14px;
+  margin-bottom: 20px;
+  min-height: 146px;
+  overflow: hidden;
+  background: linear-gradient(125deg, #181a24 0%, #232234 62%, #2c1f2c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(18, 19, 30, 0.18);
+  color: #f0eef4;
+}
+.sensei-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(280px 180px at 14% 70%, rgba(201, 64, 96, 0.24), transparent 70%);
+  pointer-events: none;
 }
 .sensei-avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-  overflow: hidden;
+  position: relative;
+  z-index: 1;
+  width: 148px;
+  height: 148px;
   flex-shrink: 0;
-  background: #15161a;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
-.sensei-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sensei-avatar img {
+  width: 148px;
+  height: 148px;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: radial-gradient(ellipse 72% 84% at 50% 54%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 84% at 50% 54%, #000 58%, transparent 100%);
+  filter: contrast(1.06) brightness(1.03);
+}
 .speech-bubble {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0;
+  padding: 20px 0 22px;
   background: transparent;
   border: 0;
   box-shadow: none;
+}
+.speech-bubble .jp { color: #ffffff; }
+.speech-bubble .audio-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f0eef4;
+}
+.speech-bubble .audio-btn:hover { border-color: #e86f8c; color: #ff9cb4; }
+.vn-nameplate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(201, 64, 96, 0.22);
+  border: 1px solid rgba(232, 111, 140, 0.35);
+  color: #f5a6b8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+@media (max-width: 600px) {
+  .sensei-banner { padding: 14px 16px 0; gap: 12px; min-height: 120px; }
+  .sensei-avatar, .sensei-avatar img { width: 108px; height: 108px; }
+  .speech-bubble { padding: 4px 0 16px; }
 }
 
 /* Grids & page headers */
@@ -810,6 +864,75 @@ button:disabled {
 @media (max-width: 1020px) {
   .brand-sub { display: none; }
   .nav-btn { padding: 6px 9px; font-size: 12px; }
+}
+
+/* v20 living anime micro-animations */
+@keyframes vnFloat {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-4px); }
+}
+.sensei-avatar img {
+  animation: vnFloat 5.5s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(0.82); }
+}
+.status-dot {
+  animation: dotPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes barShimmer {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.bar-fill {
+  background: linear-gradient(90deg, var(--rose), var(--accent), var(--rose)) !important;
+  background-size: 200% 200% !important;
+  animation: barShimmer 4.5s ease infinite;
+}
+
+.hero-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.14) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+.hero-portrait:hover::after {
+  transform: translateX(120%);
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.85); }
+  50%      { opacity: 0.72; transform: scale(1.2); }
+}
+.sakura-bg span:nth-child(n+7):nth-child(-n+12) {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(232, 140, 165, 0.75);
+  box-shadow: 0 0 8px rgba(232, 140, 165, 0.55);
+  animation: twinkle ease-in-out infinite;
+}
+body.dark .sakura-bg span:nth-child(n+7):nth-child(-n+12) {
+  background: rgba(255, 224, 236, 0.8);
+  box-shadow: 0 0 10px rgba(232, 111, 140, 0.65);
+}
+.sakura-bg span:nth-child(7)  { top: 14%; left: 12%; animation-duration: 3.8s; animation-delay: -1s; }
+.sakura-bg span:nth-child(8)  { top: 28%; left: 86%; animation-duration: 4.6s; animation-delay: -2.2s; }
+.sakura-bg span:nth-child(9)  { top: 52%; left: 6%;  animation-duration: 5.2s; animation-delay: -0.5s; }
+.sakura-bg span:nth-child(10) { top: 68%; left: 92%; animation-duration: 4.1s; animation-delay: -3.1s; }
+.sakura-bg span:nth-child(11) { top: 82%; left: 22%; animation-duration: 4.9s; animation-delay: -1.7s; }
+.sakura-bg span:nth-child(12) { top: 22%; left: 54%; animation-duration: 5.5s; animation-delay: -2.8s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sensei-avatar img, .status-dot, .bar-fill, .sakura-bg span { animation: none !important; }
 }
 
 @media (max-width: 860px) {
