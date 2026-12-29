@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#191b21"/>
+      <stop offset="100%" stop-color="#101114"/>
+    </linearGradient>
+    <linearGradient id="slash" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#8f2929" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#b83b3b" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#8f2929" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#bg)"/>
+  <circle cx="120" cy="116" r="84" fill="none" stroke="rgba(234,230,221,0.12)" stroke-width="1.5"/>
+  <path d="M22 206 L218 34 L224 44 L28 216 Z" fill="url(#slash)"/>
+  <text x="120" y="138" text-anchor="middle" fill="#ece8df" font-family="Noto Serif JP, Georgia, serif" font-size="108" font-weight="700">蓮</text>
+  <text x="120" y="206" text-anchor="middle" fill="#c44a4a" font-family="Noto Sans JP, sans-serif" font-size="14" font-weight="700" letter-spacing="6">REN · 先生</text>
+</svg>
