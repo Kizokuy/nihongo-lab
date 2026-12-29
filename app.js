@@ -2,7 +2,7 @@
   const DATA = window.NIHONGO_DATA;
   const ANIME = window.NIHONGO_ANIME || { ranks: [], senseiQuotes: [], phrases: [], sfx: [], builders: {} };
   const MANGA = window.NIHONGO_MANGA || { episodes: [], contractions: [], roles: [] };
-  const GRAMMAR_DB = window.NIHONGO_GRAMMAR_DB || [];
+  const GRAMMAR_DB = Array.isArray(window.NIHONGO_GRAMMAR_DB) ? window.NIHONGO_GRAMMAR_DB : [];
   const STORE_KEY = "nihongo_lab_state_v2";
 
   const defaultState = {
@@ -233,13 +233,19 @@
     state.view = view;
     state.activeLessonId = view === "lesson" ? itemId : null;
     state.activeGrammarId = view === "grammar-page" ? itemId : null;
+    if (view === "grammar-page" && !itemId) {
+      state.view = "grammar";
+    }
+    if (view === "lesson" && !itemId) {
+      state.view = "lessons";
+    }
     save();
-    const navView = view === "lesson" ? "lessons" : (view === "grammar-page" ? "grammar" : view);
+    const navView = state.view === "lesson" ? "lessons" : (state.view === "grammar-page" ? "grammar" : state.view);
     $$(".nav-btn, .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === navView));
     if (pushHash) {
-      let hash = `#${view}`;
-      if (view === "lesson" && itemId) hash = `#lesson=${itemId}`;
-      if (view === "grammar-page" && itemId) hash = `#grammar=${itemId}`;
+      let hash = `#${state.view}`;
+      if (state.view === "lesson" && itemId) hash = `#lesson=${encodeURIComponent(itemId)}`;
+      if (state.view === "grammar-page" && itemId) hash = `#grammar=${encodeURIComponent(itemId)}`;
       if (location.hash !== hash) history.pushState(null, "", hash);
     }
     render();
@@ -247,13 +253,15 @@
   }
 
   function applyHash() {
-    const h = (location.hash || "").replace(/^#/, "");
+    const h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
     if (h.startsWith("lesson=")) {
       const id = h.slice(7);
       if (DATA.lessons.some((l) => l.id === id)) { setView("lesson", id, false); return true; }
+      setView("lessons", null, false); return true;
     } else if (h.startsWith("grammar=")) {
       const id = h.slice(8);
       if (GRAMMAR_DB.some((g) => g.id === id)) { setView("grammar-page", id, false); return true; }
+      setView("grammar", null, false); return true;
     } else if (["dashboard", "kana", "lessons", "kanji", "grammar", "reading", "anime", "flashcards"].includes(h)) {
       setView(h, null, false); return true;
     }
@@ -927,51 +935,39 @@
   // Grammar Index & Dedicated Deep Grammar Page
   function renderGrammar() {
     const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
+    if (!levels.includes(state.grammarFilter)) state.grammarFilter = "ALL";
     const deep = GRAMMAR_DB.filter((g) => state.grammarFilter === "ALL" || g.level === state.grammarFilter);
-    const extras = DATA.grammar.filter((g) => (g.level === "N2" || g.level === "N1") && (state.grammarFilter === "ALL" || g.level === state.grammarFilter));
     const doneCount = GRAMMAR_DB.filter((g) => state.grammarDone && state.grammarDone[g.id]).length;
     return `
       <div class="page-head">
         <div>
-          <h1>Справочник грамматики (N5 → N3 полностью)</h1>
+          <h1>Справочник грамматики</h1>
           <p>${GRAMMAR_DB.length} подробных статей с нюансами, ошибками, упрощениями и примерами · изучено ${doneCount}/${GRAMMAR_DB.length}</p>
         </div>
         <button class="btn-subtle" data-goto-gfc="1">Карточки грамматики →</button>
       </div>
-      <div class="chips">${levels.map((lv) => `<button class="chip ${state.grammarFilter === lv ? "active" : ""}" data-glvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}</div>
-      <div class="grid-2">
-        ${deep.map((g) => {
-          const done = state.grammarDone && state.grammarDone[g.id];
-          return `
-            <div class="card stage-card" data-open-grammar="${g.id}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span class="pill pill-${g.level.toLowerCase()}">${g.level}</span>
-                ${done ? `<span class="pill pill-n5">${ICO.check} Изучено</span>` : `<span style="font-size:12px;color:var(--text-muted);">Открыть →</span>`}
+      <div class="chips">${levels.map((lv) => {
+        const cnt = lv === "ALL" ? GRAMMAR_DB.length : GRAMMAR_DB.filter((g) => g.level === lv).length;
+        return `<button class="chip ${state.grammarFilter === lv ? "active" : ""}" data-glvl="${lv}">${lv === "ALL" ? `Все (${cnt})` : `${lv} (${cnt})`}</button>`;
+      }).join("")}</div>
+      ${deep.length ? `
+        <div class="grid-2">
+          ${deep.map((g) => {
+            const done = state.grammarDone && state.grammarDone[g.id];
+            return `
+              <div class="card stage-card" data-open-grammar="${g.id}" role="button" tabindex="0">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <span class="pill pill-${g.level.toLowerCase()}">${g.level}</span>
+                  ${done ? `<span class="pill pill-n5">${ICO.check} Изучено</span>` : `<span style="font-size:12px;color:var(--text-muted);">Открыть →</span>`}
+                </div>
+                <div class="grammar-pattern" style="font-size:20px;">${g.pattern}</div>
+                <div style="font-weight:600;font-size:14.5px;">${g.title}</div>
+                <p style="margin:0;font-size:13px;color:var(--text-muted);">${g.summary}</p>
               </div>
-              <div class="grammar-pattern" style="font-size:20px;">${g.pattern}</div>
-              <div style="font-weight:600;font-size:14.5px;">${g.title}</div>
-              <p style="margin:0;font-size:13px;color:var(--text-muted);">${g.summary}</p>
-            </div>
-          `;
-        }).join("")}
-      </div>
-      ${extras.length ? `
-        <div class="poster-bar"><span>Скоро подробно · N2 / N1</span></div>
-        ${extras.map((g) => `
-          <div class="card grammar-card">
-            <div class="grammar-head"><span class="grammar-pattern">${g.pattern}</span><span class="pill pill-${g.level.toLowerCase()}">${g.level}</span></div>
-            <div style="font-weight:600;margin-top:2px;">${g.title}</div>
-            <div class="grammar-formula">${g.formula}</div>
-            <p style="margin:6px 0 8px;font-size:14px;color:var(--text-muted);">${g.note}</p>
-            ${g.examples.map(([jp, ru]) => `
-              <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-                <div><div class="jp" style="font-weight:600;">${jp}</div><div style="font-size:13px;color:var(--text-muted);">${ru}</div></div>
-                <button class="audio-btn" data-speak="${jp}">${ICO.sound}</button>
-              </div>
-            `).join("")}
-          </div>
-        `).join("")}
-      ` : ""}
+            `;
+          }).join("")}
+        </div>
+      ` : `<div class="card">Нет статей для выбранного уровня. Нажми «Все».</div>`}
     `;
   }
 
@@ -1364,10 +1360,6 @@
       save();
       render();
     }));
-    $$("[data-open-lesson]").forEach((el) => el.addEventListener("click", () => {
-      resetBuilder();
-      setView("lesson", el.dataset.openLesson);
-    }));
     $$("[data-open-voice]").forEach((el) => el.addEventListener("click", () => openVoiceModal()));
     $$("[data-speak]").forEach((el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1463,7 +1455,6 @@
 
     // Grammar
     $$("[data-glvl]").forEach((b) => b.addEventListener("click", () => { state.grammarFilter = b.dataset.glvl; save(); render(); }));
-    $$("[data-open-grammar]").forEach((el) => el.addEventListener("click", () => setView("grammar-page", el.dataset.openGrammar)));
     $("[data-goto-gfc]")?.addEventListener("click", () => { state.fcDeck = "grammar"; state.fcFilter = "ALL"; state.fcIndex = 0; state.fcFlipped = false; setView("flashcards"); });
     $("#toggleGrammarDone")?.addEventListener("click", (e) => {
       const gid = e.currentTarget.dataset.gid;
@@ -1642,8 +1633,33 @@
   });
   window.addEventListener("hashchange", applyHash);
 
+  // Delegated click handler on #content so grammar & lesson cards ALWAYS open reliably
+  $("#content").addEventListener("click", (e) => {
+    const og = e.target.closest("[data-open-grammar]");
+    if (og) {
+      e.preventDefault();
+      setView("grammar-page", og.dataset.openGrammar);
+      return;
+    }
+    const ol = e.target.closest("[data-open-lesson]");
+    if (ol) {
+      e.preventDefault();
+      resetBuilder();
+      setView("lesson", ol.dataset.openLesson);
+      return;
+    }
+  });
+
   // Boot
   applyTheme();
   updateRankUI();
-  if (!applyHash()) setView(state.view === "lesson" && !state.activeLessonId ? "lessons" : state.view, state.activeLessonId, false);
+  if (!applyHash()) {
+    if (state.view === "grammar-page") {
+      setView(state.activeGrammarId && GRAMMAR_DB.some((g) => g.id === state.activeGrammarId) ? "grammar-page" : "grammar", state.activeGrammarId, false);
+    } else if (state.view === "lesson") {
+      setView(state.activeLessonId && DATA.lessons.some((l) => l.id === state.activeLessonId) ? "lesson" : "lessons", state.activeLessonId, false);
+    } else {
+      setView(state.view || "dashboard", null, false);
+    }
+  }
 })();
