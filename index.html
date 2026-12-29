@@ -4,28 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1b1934" />
-  <title>Nihongo Lab — 桜・日本語スタジオ</title>
+  <title>Nihongo Lab — 桜・アニメ日本語スタジオ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=M+PLUS+Rounded+1c:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=3.0" />
-  <link rel="stylesheet" href="theme-anime.css?v=3.0" />
+  <link rel="stylesheet" href="styles.css?v=4.0" />
+  <link rel="stylesheet" href="theme-anime.css?v=4.0" />
 </head>
 <body>
   <div class="sakura-bg" aria-hidden="true">
     <span></span><span></span><span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
   </div>
+
   <header class="app-header">
     <div class="header-inner">
       <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="На главную">
-        <div class="brand-mark">日</div>
+        <div class="brand-mark">桜</div>
         <div>
           <div class="brand-title">Nihongo Lab</div>
-          <div class="brand-sub">桜 · 日本語 · 漢字スタジオ</div>
+          <div class="brand-sub">アニメ · 日本語 · 漢字スタジオ</div>
         </div>
       </div>
 
@@ -36,13 +37,14 @@
         <button class="nav-btn" data-view="kanji">漢字</button>
         <button class="nav-btn" data-view="grammar">Грамматика</button>
         <button class="nav-btn" data-view="reading">Чтение</button>
+        <button class="nav-btn" data-view="anime">アニメ</button>
         <button class="nav-btn" data-view="flashcards">Карточки</button>
       </nav>
 
       <div class="header-actions">
-        <span class="status-pill" id="streakBadge" title="Общий прогресс">
+        <span class="status-pill" id="rankBadge" title="Твой ранг и XP">
           <span class="status-dot"></span>
-          <span id="streakText">0%</span>
+          <span id="rankText">🌱 0 XP</span>
         </span>
         <button class="icon-btn" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">
           <svg class="ico" id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -58,16 +60,14 @@
         <input
           type="search"
           id="globalSearch"
-          placeholder="Найти всё: кандзи, слово, грамматику, урок, текст…"
+          placeholder="Найти всё: кандзи, слово, фразу из аниме, грамматику, урок…"
           autocomplete="off"
         />
         <div class="search-results hidden" id="searchResults"></div>
       </div>
     </div>
 
-    <div id="content">
-      <!-- Views rendered by app.js -->
-    </div>
+    <div id="content"></div>
   </main>
 
   <nav class="mobile-tabbar" aria-label="Мобильная навигация">
@@ -76,10 +76,10 @@
     <button class="tab-btn" data-view="lessons"><span class="tab-ico">学</span><span>Уроки</span></button>
     <button class="tab-btn" data-view="kanji"><span class="tab-ico">漢</span><span>Кандзи</span></button>
     <button class="tab-btn" data-view="reading"><span class="tab-ico">読</span><span>Чтение</span></button>
-    <button class="tab-btn" data-view="grammar"><span class="tab-ico">文</span><span>Правила</span></button>
+    <button class="tab-btn" data-view="anime"><span class="tab-ico">桜</span><span>Аниме</span></button>
   </nav>
 
-  <!-- Kanji / Lesson Detail Modal -->
+  <!-- Kanji Detail Modal -->
   <div class="modal-backdrop hidden" id="modalBackdrop">
     <div class="modal" role="dialog" aria-modal="true" id="modalCard">
       <button class="icon-btn modal-close" id="modalClose" aria-label="Закрыть">✕</button>
@@ -87,9 +87,13 @@
     </div>
   </div>
 
-  <script src="data.js?v=3.0"></script>
-  <script src="extra-content.js?v=3.0"></script>
-  <script src="lessons-n5.js?v=3.0"></script>
-  <script src="app.js?v=3.0"></script>
+  <!-- Toast XP popup -->
+  <div class="xp-toast hidden" id="xpToast"></div>
+
+  <script src="data.js?v=4.0"></script>
+  <script src="extra-content.js?v=4.0"></script>
+  <script src="lessons-n5.js?v=4.0"></script>
+  <script src="anime-data.js?v=4.0"></script>
+  <script src="app.js?v=4.0"></script>
 </body>
 </html>
