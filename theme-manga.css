@@ -334,9 +334,23 @@ body.dark .hero::before {
 .reading-text { border-left: 3px solid var(--vermilion) !important; }
 .sakura-bg { display: none !important; }
 
+.sensei-banner {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 16px !important;
+}
+.speech-bubble {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
 @media (max-width: 860px) {
   .manga-grid { grid-template-columns: 1fr; }
-  .sensei-banner { flex-direction: column; align-items: flex-start; }
-  .speech-bubble::before { display: none; }
   .lesson-hero::after { display: none; }
+}
+@media (max-width: 480px) {
+  .sensei-banner { flex-direction: column !important; align-items: flex-start !important; }
+  .speech-bubble { width: 100% !important; }
+  .speech-bubble::before { display: none; }
 }
