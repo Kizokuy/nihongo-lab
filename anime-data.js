@@ -15,7 +15,7 @@ window.NIHONGO_ANIME = {
       kanji: "悠",
       role: "Сэйнэн-наставник · 俺スタイル",
       tag: "Прямой, уверенный, любит слэнг и боевые диалоги.",
-      img: "assets/yuu.png",
+      img: "assets/yuu.jpg",
       fallback: "assets/yuu.svg",
       quotes: [
         { jp: "迷うな。まず声に出して読め。", ru: "Не сомневайся. Сначала прочитай это вслух." },
@@ -29,7 +29,7 @@ window.NIHONGO_ANIME = {
       kanji: "舞",
       role: "Куратор манги · 私スタイル",
       tag: "Сдержанная, проницательная, разбирает нюансы и тон.",
-      img: "assets/mai.png",
+      img: "assets/mai.jpg",
       fallback: "assets/mai.svg",
       quotes: [
         { jp: "焦らなくていい。言葉の空気を感じてみて。", ru: "Не торопись. Почувствуй атмосферу самих слов." },
