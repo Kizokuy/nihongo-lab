@@ -339,10 +339,17 @@ body.dark .hero::before {
   flex-direction: row !important;
   align-items: center !important;
   gap: 16px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 18px !important;
+}
+.sensei-avatar {
+  flex-shrink: 0 !important;
 }
 .speech-bubble {
   flex: 1 1 auto !important;
   min-width: 0 !important;
+  padding: 12px 16px !important;
+  position: relative !important;
 }
 
 @media (max-width: 860px) {
