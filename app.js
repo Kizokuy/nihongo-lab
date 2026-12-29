@@ -7,7 +7,7 @@
   const defaultState = {
     theme: "light",
     view: "dashboard",
-    mentor: "ren",
+    mentor: "yuu",
     activeLessonId: null,
     xp: 0,
     lessonsDone: {},
@@ -414,11 +414,11 @@
         ${(() => {
           const mentors = ANIME.mentors || [];
           const m = mentors.find((x) => x.id === state.mentor) || mentors[0];
-          const tip = m && m.id === "aki"
+          const tip = m && m.id === "mai"
             ? "Сначала улови смысл всей фразы, затем разбери частицы. Озвучивай каждый пример и проверь себя ниже."
             : "Не зубри в тишине — читай каждый пример вслух. Потом собери фразу и закрой мини-тест.";
           return `
-            <div class="sensei-avatar">${m ? `<img src="${m.img}" onerror="this.onerror=null;this.src='${m.fallback}';" alt="${m.name}" />` : "蓮"}</div>
+            <div class="sensei-avatar">${m ? `<img src="${m.img}" onerror="this.onerror=null;this.src='${m.fallback}';" alt="${m.name}" />` : "悠"}</div>
             <div class="speech-bubble">
               <strong style="font-size:13px;color:var(--vermilion);">Совет · ${m ? m.name : "Наставник"}</strong>
               <div style="font-size:13.5px;margin-top:2px;">${tip}</div>
