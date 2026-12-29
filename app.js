@@ -1,20 +1,25 @@
 (() => {
   const DATA = window.NIHONGO_DATA;
-  const STORE_KEY = "nihongo_lab_state_v1";
+  const ANIME = window.NIHONGO_ANIME || { ranks: [], senseiQuotes: [], phrases: [], sfx: [], builders: {} };
+  const STORE_KEY = "nihongo_lab_state_v2";
 
   const defaultState = {
     theme: "light",
     view: "dashboard",
+    activeLessonId: null,
+    xp: 0,
     lessonsDone: {},
     kanjiLearned: {},
     readingsDone: {},
     vocabKnown: {},
+    animeLearned: {},
     kanaTab: "hiragana",
     kanaSub: "basic",
     showRomaji: true,
     kanjiFilter: "ALL",
     grammarFilter: "ALL",
     readingFilter: "ALL",
+    animeFilter: "ALL",
     showFurigana: true,
     fcFilter: "ALL",
     fcIndex: 0,
@@ -23,18 +28,15 @@
 
   let state = { ...defaultState };
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem("nihongo_lab_state_v1") || "{}");
     state = { ...defaultState, ...saved };
   } catch {}
 
   const save = () => {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(state));
-    } catch {}
-    updateProgressUI();
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+    updateRankUI();
   };
 
-  // DOM helpers
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -44,8 +46,56 @@
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "ja-JP";
-    u.rate = 0.9;
+    u.rate = 0.92;
     window.speechSynthesis.speak(u);
+  }
+
+  function speakSequence(list) {
+    if (!("speechSynthesis" in window) || !list.length) return;
+    window.speechSynthesis.cancel();
+    list.forEach((txt) => {
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = "ja-JP";
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  // XP & Ranks
+  function getRank(xp) {
+    let cur = ANIME.ranks[0] || { xp: 0, jp: "見習い", ru: "Ученик", badge: "🌱" };
+    let next = null;
+    for (let i = 0; i < ANIME.ranks.length; i++) {
+      if (xp >= ANIME.ranks[i].xp) {
+        cur = ANIME.ranks[i];
+        next = ANIME.ranks[i + 1] || null;
+      }
+    }
+    const pct = next ? Math.min(100, Math.round(((xp - cur.xp) / (next.xp - cur.xp)) * 100)) : 100;
+    return { cur, next, pct };
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $("#xpToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+  }
+
+  function addXp(amount, label = "") {
+    if (!amount) return;
+    state.xp = (state.xp || 0) + amount;
+    save();
+    showToast(`+${amount} XP ${label ? "· " + label : "🌸"}`);
+  }
+
+  function updateRankUI() {
+    const { cur } = getRank(state.xp || 0);
+    const rt = $("#rankText");
+    if (rt) rt.textContent = `${cur.badge} ${state.xp || 0} XP`;
   }
 
   // Theme
@@ -59,33 +109,37 @@
     }
   }
 
-  // Progress calculation
-  function getProgressStats() {
-    const total = DATA.lessons.length + DATA.kanji.length + DATA.readings.length + DATA.flashcards.length;
-    const done =
-      Object.values(state.lessonsDone).filter(Boolean).length +
-      Object.values(state.kanjiLearned).filter(Boolean).length +
-      Object.values(state.readingsDone).filter(Boolean).length +
-      Object.values(state.vocabKnown).filter(Boolean).length;
-    return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
-  }
-
-  function updateProgressUI() {
-    const { done, pct } = getProgressStats();
-    const st = $("#streakText");
-    if (st) st.textContent = `${pct}% · ${done}`;
-  }
-
-  // Navigation
-  function setView(view) {
+  // Hash Routing so lessons open on their own dedicated page
+  function setView(view, lessonId = null, pushHash = true) {
     state.view = view;
+    state.activeLessonId = view === "lesson" ? lessonId : null;
     save();
-    $$(".nav-btn, .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    const navView = view === "lesson" ? "lessons" : view;
+    $$(".nav-btn, .tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === navView));
+    if (pushHash) {
+      const hash = view === "lesson" && lessonId ? `#lesson=${lessonId}` : `#${view}`;
+      if (location.hash !== hash) history.pushState(null, "", hash);
+    }
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // Modal
+  function applyHash() {
+    const h = (location.hash || "").replace(/^#/, "");
+    if (h.startsWith("lesson=")) {
+      const id = h.slice(7);
+      if (DATA.lessons.some((l) => l.id === id)) {
+        setView("lesson", id, false);
+        return true;
+      }
+    } else if (["dashboard", "kana", "lessons", "kanji", "grammar", "reading", "anime", "flashcards"].includes(h)) {
+      setView(h, null, false);
+      return true;
+    }
+    return false;
+  }
+
+  // Modal (for kanji details)
   function openModal(html) {
     $("#modalBody").innerHTML = html;
     $("#modalBackdrop").classList.remove("hidden");
@@ -94,33 +148,76 @@
     $("#modalBackdrop").classList.add("hidden");
   }
 
-  // Views
+  // Dashboard
   function renderDashboard() {
     const lessonsDone = Object.values(state.lessonsDone).filter(Boolean).length;
     const kanjiDone = Object.values(state.kanjiLearned).filter(Boolean).length;
     const readDone = Object.values(state.readingsDone).filter(Boolean).length;
-    const vocabDone = Object.values(state.vocabKnown).filter(Boolean).length;
+    const animeDone = Object.values(state.animeLearned).filter(Boolean).length;
+    const { cur, next, pct } = getRank(state.xp || 0);
+    const quote = ANIME.senseiQuotes[new Date().getDate() % Math.max(1, ANIME.senseiQuotes.length)] || { jp: "がんばろう！", ru: "Вперёд!" };
+    const daily = ANIME.phrases[new Date().getDate() % Math.max(1, ANIME.phrases.length)];
 
     return `
+      <div class="sensei-banner">
+        <div class="sensei-avatar" title="Сакура-сэнсэй">🌸</div>
+        <div class="speech-bubble">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:13px;color:var(--vermilion);">桜先生 · Сакура-сэнсэй</strong>
+            <button class="audio-btn" data-speak="${quote.jp}">🔊 Послушать</button>
+          </div>
+          <div class="jp" style="font-weight:700;font-size:16px;margin-top:2px;">${quote.jp}</div>
+          <div style="font-size:13px;color:var(--text-muted);">${quote.ru}</div>
+        </div>
+      </div>
+
       <div class="hero">
         <div>
-          <span class="eyebrow">JLPT N5 → N1 · 漢字 · 読解</span>
-          <h2>Студия японского языка</h2>
-          <p>Пошаговая дорожная карта от хираганы до свободного чтения: интерактивные азбуки, 28 уроков с мини-тестами, база кандзи, грамматика, 26 текстов с фуриганой и озвучкой.</p>
+          <span class="eyebrow">JLPT N5 → N1 · アニメ · 漢字 · 読解</span>
+          <h2>Твоя аниме-студия японского</h2>
+          <p>Уроки открываются на отдельных страницах с практикой, озвучкой и сборкой фраз. Копи XP, открывай ранги, читай тексты с фуриганой и учи живые выражения из аниме.</p>
           <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
-            <button class="btn-primary" data-goto="kana">Начать с азбук (Этап 0)</button>
-            <button class="btn-subtle" data-goto="lessons">Открыть уроки N5</button>
+            <button class="btn-primary" data-goto="lessons">Открыть уроки</button>
+            <button class="btn-subtle" data-goto="anime">🌸 Аниме-додзё</button>
             <button class="btn-subtle" data-goto="reading">Тексты и чтение</button>
           </div>
         </div>
         <div class="hero-jp">日本語</div>
       </div>
 
+      <div class="card" style="margin-bottom:18px;">
+        <div class="rank-row">
+          <div class="rank-title">
+            <span>${cur.badge} ${cur.ru}</span>
+            <span class="pill pill-n4 jp">${cur.jp}</span>
+          </div>
+          <span style="font-size:13px;color:var(--text-muted);">
+            <strong>${state.xp || 0} XP</strong>${next ? ` / ${next.xp} XP до «${next.ru}»` : " · Максимальный ранг!"}
+          </span>
+        </div>
+        <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+      </div>
+
+      ${daily ? `
+        <div class="card" style="margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
+          <div>
+            <span class="sfx-badge">今日の一言 · Фраза дня</span>
+            <div class="anime-jp" style="margin-top:8px;">${daily.jp}</div>
+            <div style="font-size:14px;font-weight:600;">${daily.meaning} <span style="color:var(--text-muted);font-weight:400;">(${daily.reading})</span></div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">🎬 ${daily.scene}</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="audio-btn" data-speak="${daily.jp}">🔊 Озвучить</button>
+            <button class="btn-subtle" data-goto="anime">Все фразы →</button>
+          </div>
+        </div>
+      ` : ""}
+
       <div class="grid-4" style="margin-bottom:22px;">
         <div class="card stat-card"><strong>${lessonsDone} / ${DATA.lessons.length}</strong><span>Уроков пройдено</span></div>
         <div class="card stat-card"><strong>${kanjiDone} / ${DATA.kanji.length}</strong><span>Кандзи выучено</span></div>
         <div class="card stat-card"><strong>${readDone} / ${DATA.readings.length}</strong><span>Текстов прочитано</span></div>
-        <div class="card stat-card"><strong>${vocabDone} / ${DATA.flashcards.length}</strong><span>Слов закреплено</span></div>
+        <div class="card stat-card"><strong>${animeDone} / ${ANIME.phrases.length}</strong><span>Аниме-фраз в копилке</span></div>
       </div>
 
       <div class="page-head">
@@ -135,10 +232,10 @@
           <div class="card stage-card" data-goto="${s.targetView}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <span class="pill ${s.badge}">${s.level === "0" ? "Этап 0" : "JLPT " + s.level}</span>
-              <span style="font-size:12px;color:var(--muted);">⏱ ${s.duration}</span>
+              <span style="font-size:12px;color:var(--text-muted);">⏱ ${s.duration}</span>
             </div>
             <h3>${s.title}</h3>
-            <p style="margin:0;font-size:13px;color:var(--muted);">${s.summary}</p>
+            <p style="margin:0;font-size:13px;color:var(--text-muted);">${s.summary}</p>
             <div class="stage-meta">
               <span>漢 Кандзи: <strong>${s.kanjiTarget}</strong></span>
               <span>📚 Лексика: <strong>${s.vocabTarget}</strong></span>
@@ -159,10 +256,7 @@
     const pool = DATA.kana[state.kanaTab].basic.filter((x) => x[0]);
     const target = pool[Math.floor(Math.random() * pool.length)];
     const options = new Set([target[1]]);
-    while (options.size < 4) {
-      const r = pool[Math.floor(Math.random() * pool.length)][1];
-      options.add(r);
-    }
+    while (options.size < 4) options.add(pool[Math.floor(Math.random() * pool.length)][1]);
     quizItem = { char: target[0], romaji: target[1], options: Array.from(options).sort(() => Math.random() - 0.5) };
     quizLocked = false;
   }
@@ -178,18 +272,15 @@
         </div>
         <button class="btn-subtle" id="toggleRomaji">${state.showRomaji ? "🙈 Скрыть ромадзи" : "👁 Показать ромадзи"}</button>
       </div>
-
       <div class="chips">
         <button class="chip ${state.kanaTab === "hiragana" ? "active" : ""}" data-ktab="hiragana">Хирагана (ひらがな)</button>
         <button class="chip ${state.kanaTab === "katakana" ? "active" : ""}" data-ktab="katakana">Катакана (カタカナ)</button>
       </div>
-
       <div class="chips">
         <button class="chip ${state.kanaSub === "basic" ? "active" : ""}" data-ksub="basic">Основная таблица</button>
-        <button class="chip ${state.kanaSub === "dakuten" ? "active" : ""}" data-ksub="dakuten">Дакутэн / Хандакутэн (゛/゜)</button>
+        <button class="chip ${state.kanaSub === "dakuten" ? "active" : ""}" data-ksub="dakuten">Дакутэн / Хандакутэн</button>
         <button class="chip ${state.kanaSub === "yoon" ? "active" : ""}" data-ksub="yoon">${state.kanaTab === "katakana" ? "Ёон + иностранные звуки" : "Ёон (мягкие слоги)"}</button>
       </div>
-
       <div class="kana-grid">
         ${list.map(([ch, rom]) => ch
           ? `<button class="kana-cell" data-speak="${ch}">
@@ -199,7 +290,6 @@
           : `<div class="kana-cell empty"></div>`
         ).join("")}
       </div>
-
       <div class="card quiz-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong>Мини-тренажёр (${state.kanaTab === "hiragana" ? "Хирагана" : "Катакана"})</strong>
@@ -209,21 +299,22 @@
         <div class="quiz-options">
           ${quizItem.options.map((opt) => `<button class="quiz-opt" data-qopt="${opt}">${opt}</button>`).join("")}
         </div>
-        <div style="margin-top:16px;">
-          <button class="btn-subtle" id="nextQuiz">Следующий знак →</button>
+        <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button class="btn-subtle" data-speak="${quizItem.char}">🔊 Озвучить</button>
+          <button class="btn-primary" id="nextQuiz">Следующий знак →</button>
         </div>
       </div>
     `;
   }
 
+  // Lessons list view
   function renderLessons() {
     const groups = ["0", "N5", "N4", "N3", "N2", "N1"];
     return `
       <div class="page-head">
         <div>
           <h1>План уроков</h1>
-          <p>Отмечай пройденные темы — прогресс обновится на всей карте</p>
+          <p>Каждый урок Этапа 0 и N5 открывается на отдельной интерактивной странице</p>
         </div>
       </div>
       ${groups.map((lvl) => {
@@ -231,21 +322,21 @@
         const done = items.filter((l) => state.lessonsDone[l.id]).length;
         return `
           <div class="card" style="padding:0;margin-bottom:16px;overflow:hidden;">
-            <div style="padding:14px 18px;background:var(--surface-2);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);">
+            <div style="padding:14px 18px;background:var(--surface-alt);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);">
               <strong>${lvl === "0" ? "Этап 0 — Старт и азбуки" : "JLPT " + lvl}</strong>
               <span class="pill">${done} / ${items.length}</span>
             </div>
             ${items.map((l) => {
               const hasDetail = !!(window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]);
               return `
-              <div class="lesson-row">
-                <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${state.lessonsDone[l.id] ? "checked" : ""} />
-                <div class="lesson-body">
-                  <div class="lesson-title">${l.title}</div>
-                  <div class="lesson-desc">${l.desc}</div>
-                </div>
-                ${hasDetail ? `<button class="btn-subtle" data-open-lesson="${l.id}" style="flex-shrink:0;">Открыть урок →</button>` : ""}
-              </div>`;
+                <div class="lesson-row">
+                  <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${state.lessonsDone[l.id] ? "checked" : ""} />
+                  <div class="lesson-body" ${hasDetail ? `data-open-lesson="${l.id}" style="cursor:pointer;"` : ""}>
+                    <div class="lesson-title">${l.title}</div>
+                    <div class="lesson-desc">${l.desc}</div>
+                  </div>
+                  ${hasDetail ? `<button class="btn-subtle" data-open-lesson="${l.id}" style="flex-shrink:0;">Открыть страницу →</button>` : ""}
+                </div>`;
             }).join("")}
           </div>
         `;
@@ -253,56 +344,134 @@
     `;
   }
 
-  function openLessonModal(id) {
+  // Dedicated full-page Lesson view
+  let builderPicked = [];
+  let builderResult = "";
+
+  function resetBuilder() {
+    builderPicked = [];
+    builderResult = "";
+  }
+
+  function renderLessonPage(id) {
+    const detailedIds = DATA.lessons.filter((l) => window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]).map((l) => l.id);
+    const idx = detailedIds.indexOf(id);
     const l = DATA.lessons.find((x) => x.id === id);
     const d = window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[id];
-    if (!l || !d) return;
+    if (!l || !d) return renderLessons();
+
+    const prevId = idx > 0 ? detailedIds[idx - 1] : null;
+    const nextId = idx >= 0 && idx < detailedIds.length - 1 ? detailedIds[idx + 1] : null;
     const isDone = !!state.lessonsDone[l.id];
-    openModal(`
-      <div style="padding-right:34px;">
-        <span class="pill pill-${l.level === "0" ? "n5" : l.level.toLowerCase()}">${l.level === "0" ? "Этап 0" : l.level}</span>
-        <h2 style="margin:8px 0 12px;font-size:20px;">${l.title}</h2>
+    const builder = ANIME.builders && ANIME.builders[l.id];
+    const shuffled = builder ? [...builder.words].sort((a, b) => a.localeCompare(b)) : [];
+
+    return `
+      <div class="lesson-page-nav">
+        <button class="btn-subtle" data-goto="lessons">← Все уроки</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${prevId ? `<button class="btn-subtle" data-open-lesson="${prevId}">← Предыдущий</button>` : ""}
+          ${nextId ? `<button class="btn-subtle" data-open-lesson="${nextId}">Следующий →</button>` : ""}
+        </div>
       </div>
-      ${d.theory.map((p) => `<p style="margin:0 0 10px;font-size:14px;">${p}</p>`).join("")}
-      <div style="margin:12px 0;">
-        ${d.formulas.map((f) => `<div class="grammar-formula" style="display:block;margin:6px 0;">${f}</div>`).join("")}
+
+      <div class="lesson-hero" data-jp="${l.level === "0" ? "零" : l.level}">
+        <span class="pill pill-${l.level === "0" ? "n5" : l.level.toLowerCase()}">${l.level === "0" ? "Этап 0 · Азбуки" : "JLPT " + l.level}</span>
+        <h1>${l.title}</h1>
+        <p style="margin:0;color:var(--text-muted);font-size:14.5px;max-width:680px;">${l.desc}</p>
       </div>
-      <div style="margin:14px 0;">
-        <strong style="font-size:13px;">Примеры:</strong>
+
+      <div class="sensei-banner">
+        <div class="sensei-avatar">🌸</div>
+        <div class="speech-bubble">
+          <strong style="font-size:13px;color:var(--vermilion);">Совет от Сакуры-сэнсэй</strong>
+          <div style="font-size:13.5px;margin-top:2px;">Прочитай каждый пример вслух хотя бы 2 раза, а потом собери фразу и пройди мини-тест — за урок можно получить XP!</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="card lesson-section">
+          <h2>📘 Теория</h2>
+          ${d.theory.map((p) => `<p style="margin:0 0 10px;font-size:14.5px;">${p}</p>`).join("")}
+        </div>
+        <div class="card lesson-section">
+          <h2>🧩 Ключевые формулы</h2>
+          ${d.formulas.map((f) => `<div class="grammar-formula" style="display:block;margin:8px 0;font-size:14px;">${f}</div>`).join("")}
+        </div>
+      </div>
+
+      <div class="card lesson-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <h2 style="margin:0;">🔊 Примеры с озвучкой</h2>
+          <button class="btn-subtle" id="playAllExamples" data-all="${encodeURIComponent(JSON.stringify(d.examples.map((e) => e[0])))}">▶ Прослушать все</button>
+        </div>
         ${d.examples.map(([jp, ru]) => `
-          <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div><strong class="jp">${jp}</strong><div style="font-size:12px;color:var(--muted);">${ru}</div></div>
+          <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div><strong class="jp" style="font-size:17px;">${jp}</strong><div style="font-size:13px;color:var(--text-muted);">${ru}</div></div>
             <button class="audio-btn" data-speak="${jp}">🔊</button>
           </div>
         `).join("")}
       </div>
+
+      ${builder ? `
+        <div class="card lesson-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h2 style="margin:0;">✨ Интерактив: Собери фразу</h2>
+            <span class="sfx-badge">+20 XP</span>
+          </div>
+          <p style="margin:6px 0 8px;font-size:14px;color:var(--text-muted);">${builder.prompt}</p>
+          <div class="builder-zone" id="builderZone">
+            ${builderPicked.length ? builderPicked.map((w, i) => `<button class="word-chip" data-unpick="${i}">${w}</button>`).join("") : `<span style="font-size:13px;color:var(--text-muted);">Нажимай на слова ниже…</span>`}
+          </div>
+          <div class="builder-pool">
+            ${shuffled.map((w) => {
+              const used = builderPicked.includes(w);
+              return `<button class="word-chip ${used ? "used" : ""}" data-pick="${w}">${w}</button>`;
+            }).join("")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn-primary" id="checkBuilder" data-ans="${builder.answer}">Проверить</button>
+            <button class="btn-subtle" id="clearBuilder">Сбросить</button>
+            ${builderResult ? `<span class="pill ${builderResult.startsWith("✅") ? "pill-n5" : "pill-n1"}">${builderResult}</span>` : ""}
+          </div>
+        </div>
+      ` : ""}
+
       ${d.quiz && d.quiz.length ? `
-        <div style="margin:16px 0;padding-top:12px;border-top:1px solid var(--border);">
-          <strong style="font-size:14px;">Мини-тест</strong>
+        <div class="card lesson-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <h2 style="margin:0;">📝 Мини-тест урока</h2>
+            <span class="pill pill-n3">+15 XP за правильный ответ</span>
+          </div>
           ${d.quiz.map((qq, qi) => `
-            <div style="margin-top:10px;" data-lquiz="${qi}">
-              <div style="font-size:13px;font-weight:600;margin-bottom:6px;">${qi + 1}. ${qq.q}</div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                ${qq.opts.map((opt, oi) => `<button class="quiz-opt" style="padding:7px 11px;font-size:13px;" data-lq-ans="${qi}:${oi}:${qq.ans}">${opt}</button>`).join("")}
+            <div style="margin-top:12px;" data-lquiz="${qi}">
+              <div style="font-size:14px;font-weight:600;margin-bottom:8px;">${qi + 1}. ${qq.q}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                ${qq.opts.map((opt, oi) => `<button class="quiz-opt" style="padding:8px 13px;font-size:13.5px;" data-lq-ans="${qi}:${oi}:${qq.ans}">${opt}</button>`).join("")}
               </div>
             </div>
           `).join("")}
         </div>
       ` : ""}
-      <button class="btn-primary" id="toggleLessonDoneModal" data-lid="${l.id}" style="width:100%;margin-top:10px;">
-        ${isDone ? "✅ Урок пройден (снять отметку)" : "Отметить урок пройденным"}
-      </button>
-    `);
+
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button class="btn-primary" id="toggleLessonDonePage" data-lid="${l.id}">
+          ${isDone ? "✅ Урок пройден (снять отметку)" : "Отметить урок пройденным (+30 XP)"}
+        </button>
+        ${nextId ? `<button class="btn-subtle" data-open-lesson="${nextId}">К следующему уроку →</button>` : `<button class="btn-subtle" data-goto="anime">Перейти в Аниме-додзё →</button>`}
+      </div>
+    `;
   }
 
+  // Kanji
   function renderKanji() {
     const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
     const items = DATA.kanji.filter((k) => state.kanjiFilter === "ALL" || k.l === state.kanjiFilter);
     return `
       <div class="page-head">
         <div>
-          <h1>Иероглифы (Кандзи)</h1>
-          <p>Полный базовый набор N5 (${DATA.kanji.filter((k) => k.l === "N5").length} шт.) + стартовые подборки N4–N1</p>
+          <h1>Иероглифы (漢字)</h1>
+          <p>База ${DATA.kanji.length} кандзи с чтениями, словами-примерами и озвучкой</p>
         </div>
       </div>
       <div class="chips">
@@ -331,55 +500,40 @@
         <h2 style="margin:6px 0 12px;">${k.m}</h2>
       </div>
       <div class="grid-2" style="margin-bottom:14px;">
-        <div class="card" style="padding:10px 12px;box-shadow:none;">
-          <small style="color:var(--muted);">Онъёми (кит.)</small>
-          <div class="jp" style="font-weight:700;margin-top:2px;">${k.on}</div>
-        </div>
-        <div class="card" style="padding:10px 12px;box-shadow:none;">
-          <small style="color:var(--muted);">Кунъёми (яп.)</small>
-          <div class="jp" style="font-weight:700;margin-top:2px;">${k.kun}</div>
-        </div>
+        <div class="card" style="padding:10px 12px;box-shadow:none;"><small style="color:var(--text-muted);">Онъёми</small><div class="jp" style="font-weight:700;margin-top:2px;">${k.on}</div></div>
+        <div class="card" style="padding:10px 12px;box-shadow:none;"><small style="color:var(--text-muted);">Кунъёми</small><div class="jp" style="font-weight:700;margin-top:2px;">${k.kun}</div></div>
       </div>
       <div style="margin-bottom:16px;">
         <strong style="font-size:13px;">Частые слова:</strong>
         ${k.ex.map(([w, r, m]) => `
           <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div><strong class="jp">${w}</strong> <span style="color:var(--muted);font-size:12px;">(${r})</span> — ${m}</div>
+            <div><strong class="jp">${w}</strong> <span style="color:var(--text-muted);font-size:12px;">(${r})</span> — ${m}</div>
             <button class="audio-btn" data-speak="${w}">🔊</button>
           </div>
         `).join("")}
       </div>
       <button class="btn-primary" id="toggleKanjiLearned" data-ch="${k.c}" style="width:100%;">
-        ${isLearned ? "✅ Выучено (нажми, чтобы снять отметку)" : "Отметить как выученный"}
+        ${isLearned ? "✅ Выучено (снять отметку)" : "Отметить как выученный (+10 XP)"}
       </button>
     `);
   }
 
+  // Grammar
   function renderGrammar() {
     const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
     const items = DATA.grammar.filter((g) => state.grammarFilter === "ALL" || g.level === state.grammarFilter);
     return `
-      <div class="page-head">
-        <div>
-          <h1>Справочник грамматики</h1>
-          <p>От базовой связки です до книжных оборотов N1</p>
-        </div>
-      </div>
-      <div class="chips">
-        ${levels.map((lv) => `<button class="chip ${state.grammarFilter === lv ? "active" : ""}" data-glvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}
-      </div>
+      <div class="page-head"><div><h1>Справочник грамматики</h1><p>От базовой связки です до книжных оборотов N1</p></div></div>
+      <div class="chips">${levels.map((lv) => `<button class="chip ${state.grammarFilter === lv ? "active" : ""}" data-glvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}</div>
       ${items.map((g) => `
         <div class="card grammar-card">
-          <div class="grammar-head">
-            <span class="grammar-pattern">${g.pattern}</span>
-            <span class="pill pill-${g.level.toLowerCase()}">${g.level}</span>
-          </div>
+          <div class="grammar-head"><span class="grammar-pattern">${g.pattern}</span><span class="pill pill-${g.level.toLowerCase()}">${g.level}</span></div>
           <div style="font-weight:600;margin-top:2px;">${g.title}</div>
           <div class="grammar-formula">${g.formula}</div>
-          <p style="margin:6px 0 8px;font-size:14px;color:var(--muted);">${g.note}</p>
+          <p style="margin:6px 0 8px;font-size:14px;color:var(--text-muted);">${g.note}</p>
           ${g.examples.map(([jp, ru]) => `
             <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-              <div><div class="jp" style="font-weight:600;">${jp}</div><div style="font-size:13px;color:var(--muted);">${ru}</div></div>
+              <div><div class="jp" style="font-weight:600;">${jp}</div><div style="font-size:13px;color:var(--text-muted);">${ru}</div></div>
               <button class="audio-btn" data-speak="${jp}">🔊</button>
             </div>
           `).join("")}
@@ -388,20 +542,16 @@
     `;
   }
 
+  // Reading
   function renderReading() {
     const levels = ["ALL", "0", "N5", "N4", "N3", "N2", "N1"];
     const items = DATA.readings.filter((r) => state.readingFilter === "ALL" || r.level === state.readingFilter);
     return `
       <div class="page-head">
-        <div>
-          <h1>Тексты и чтение</h1>
-          <p>От первых слогов на кане до эссе без упрощений</p>
-        </div>
+        <div><h1>Тексты и чтение</h1><p>${DATA.readings.length} градуированных текстов от каны до N1</p></div>
         <button class="btn-subtle" id="toggleFurigana">${state.showFurigana ? "🙈 Скрыть фуригану" : "👁 Показать фуригану"}</button>
       </div>
-      <div class="chips">
-        ${levels.map((lv) => `<button class="chip ${state.readingFilter === lv ? "active" : ""}" data-rlvl="${lv}">${lv === "ALL" ? "Все тексты" : (lv === "0" ? "Этап 0 (Кана)" : lv)}</button>`).join("")}
-      </div>
+      <div class="chips">${levels.map((lv) => `<button class="chip ${state.readingFilter === lv ? "active" : ""}" data-rlvl="${lv}">${lv === "ALL" ? "Все тексты" : (lv === "0" ? "Этап 0 (Кана)" : lv)}</button>`).join("")}</div>
       ${items.map((r) => {
         const done = !!state.readingsDone[r.id];
         return `
@@ -410,62 +560,119 @@
               <div>
                 <span class="pill pill-${r.level === "0" ? "n5" : r.level.toLowerCase()}">${r.level === "0" ? "Этап 0" : r.level}</span>
                 <strong style="margin-left:8px;font-size:17px;">${r.title}</strong>
-                <div style="font-size:13px;color:var(--muted);margin-top:2px;">${r.subtitle}</div>
+                <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${r.subtitle}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="audio-btn" data-speak="${r.plain}">🔊 Озвучить</button>
-                <button class="btn-subtle" data-rdone="${r.id}">${done ? "✅ Прочитано" : "Отметить прочитанным"}</button>
+                <button class="btn-subtle" data-rdone="${r.id}">${done ? "✅ Прочитано" : "Прочитано (+15 XP)"}</button>
               </div>
             </div>
             <div class="reading-text ${state.showFurigana ? "" : "no-furigana"}">${r.html}</div>
-            <details style="margin-bottom:8px;">
-              <summary style="cursor:pointer;font-weight:600;font-size:14px;">Показать перевод</summary>
-              <p style="margin:8px 0 0;font-size:14px;color:var(--muted);">${r.translation}</p>
-            </details>
-            <details>
-              <summary style="cursor:pointer;font-weight:600;font-size:14px;">Показать разбор</summary>
-              <ul class="breakdown-list">
-                ${r.notes.map((n) => `<li>${n}</li>`).join("")}
-              </ul>
-            </details>
+            <details style="margin-bottom:8px;"><summary style="cursor:pointer;font-weight:600;font-size:14px;">Показать перевод</summary><p style="margin:8px 0 0;font-size:14px;color:var(--text-muted);">${r.translation}</p></details>
+            <details><summary style="cursor:pointer;font-weight:600;font-size:14px;">Показать разбор</summary><ul class="breakdown-list">${r.notes.map((n) => `<li>${n}</li>`).join("")}</ul></details>
           </div>
         `;
       }).join("")}
     `;
   }
 
+  // Anime Dojo view + Context Quiz
+  let aqItem = null;
+  let aqLocked = false;
+  function pickAnimeQuiz() {
+    const pool = ANIME.phrases;
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const opts = new Set([target.jp]);
+    while (opts.size < 4) opts.add(pool[Math.floor(Math.random() * pool.length)].jp);
+    aqItem = { scene: target.scene, meaning: target.meaning, ans: target.jp, options: Array.from(opts).sort(() => Math.random() - 0.5) };
+    aqLocked = false;
+  }
+
+  function renderAnime() {
+    if (!aqItem) pickAnimeQuiz();
+    const cats = ["ALL", "Реакции", "Эмоции", "Поддержка", "Поворот", "Действие"];
+    const items = ANIME.phrases.filter((p) => state.animeFilter === "ALL" || p.cat === state.animeFilter);
+    return `
+      <div class="page-head">
+        <div>
+          <h1>アニメ道場 — Аниме-додзё</h1>
+          <p>Живые фразы, ономатопея из манги и интерактивный квиз по ситуациям</p>
+        </div>
+      </div>
+
+      <div class="card quiz-box" style="margin-bottom:20px;">
+        <span class="sfx-badge">クイズ · Угадай фразу по сцене (+15 XP)</span>
+        <p style="font-size:16px;font-weight:600;margin:14px auto 16px;max-width:560px;">🎬 «${aqItem.scene}»</p>
+        <div class="quiz-options">
+          ${aqItem.options.map((opt) => `<button class="quiz-opt jp" data-aqopt="${opt}">${opt}</button>`).join("")}
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn-primary" id="nextAnimeQuiz">Следующая сцена →</button>
+        </div>
+      </div>
+
+      <div class="chips">
+        ${cats.map((c) => `<button class="chip ${state.animeFilter === c ? "active" : ""}" data-acat="${c}">${c === "ALL" ? "Все фразы" : c}</button>`).join("")}
+      </div>
+
+      <div class="grid-3" style="margin-bottom:22px;">
+        ${items.map((p) => {
+          const done = !!state.animeLearned[p.id];
+          return `
+            <div class="card anime-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="pill pill-${p.level.toLowerCase()}">${p.level} · ${p.cat}</span>
+                <button class="audio-btn" data-speak="${p.jp}">🔊</button>
+              </div>
+              <div class="anime-jp">${p.jp}</div>
+              <div style="font-size:12.5px;color:var(--text-muted);">${p.reading}</div>
+              <div style="font-size:15px;font-weight:700;">${p.meaning}</div>
+              <div class="anime-scene">🎬 ${p.scene}</div>
+              <div style="font-size:12px;color:var(--text-muted);">${p.note}</div>
+              <button class="btn-subtle" data-adone="${p.id}" style="margin-top:auto;">${done ? "✅ В копилке" : "Запомнил (+10 XP)"}</button>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="page-head"><div><h1>Звуки манги (オノマトペ)</h1><p>Слова-эффекты, которые постоянно встречаются в манге и аниме</p></div></div>
+      <div class="grid-3">
+        ${ANIME.sfx.map((s) => `
+          <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div>
+              <span class="sfx-badge">${s.jp}</span>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">${s.romaji}</div>
+              <div style="font-size:13.5px;margin-top:2px;">${s.ru}</div>
+            </div>
+            <button class="audio-btn" data-speak="${s.jp}">🔊</button>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  // Flashcards
   function renderFlashcards() {
     const levels = ["ALL", "N5", "N4", "N3", "N2", "N1"];
     const pool = DATA.flashcards.filter((v) => state.fcFilter === "ALL" || v.level === state.fcFilter);
     const idx = pool.length ? state.fcIndex % pool.length : 0;
     const card = pool[idx];
     return `
-      <div class="page-head">
-        <div>
-          <h1>Карточки слов (SRS)</h1>
-          <p>Нажми на карточку, чтобы перевернуть</p>
-        </div>
-      </div>
-      <div class="chips">
-        ${levels.map((lv) => `<button class="chip ${state.fcFilter === lv ? "active" : ""}" data-flvl="${lv}">${lv === "ALL" ? "Все слова" : lv}</button>`).join("")}
-      </div>
+      <div class="page-head"><div><h1>Карточки слов (SRS)</h1><p>Нажми на карточку, чтобы перевернуть</p></div></div>
+      <div class="chips">${levels.map((lv) => `<button class="chip ${state.fcFilter === lv ? "active" : ""}" data-flvl="${lv}">${lv === "ALL" ? "Все слова" : lv}</button>`).join("")}</div>
       ${card ? `
         <div class="flashcard-wrap">
-          <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
-            Карточка ${idx + 1} из ${pool.length} · <span class="pill pill-${card.level.toLowerCase()}">${card.level}</span>
-            ${state.vocabKnown[card.id] ? " · ✅ Знаю" : ""}
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">
+            Карточка ${idx + 1} из ${pool.length} · <span class="pill pill-${card.level.toLowerCase()}">${card.level}</span>${state.vocabKnown[card.id] ? " · ✅ Знаю" : ""}
           </div>
           <div class="flashcard" id="fcBox">
             <div class="fc-word">${card.word}</div>
-            ${state.fcFlipped ? `
-              <div class="fc-reading">${card.reading}</div>
-              <div class="fc-mean">${card.meaning}</div>
-            ` : `<div style="font-size:13px;color:var(--muted);margin-top:8px;">Нажми, чтобы увидеть чтение и перевод</div>`}
+            ${state.fcFlipped ? `<div class="fc-reading">${card.reading}</div><div class="fc-mean">${card.meaning}</div>` : `<div style="font-size:13px;color:var(--text-muted);margin-top:8px;">Нажми, чтобы увидеть чтение и перевод</div>`}
           </div>
           <div class="fc-actions">
             <button class="btn-subtle" data-speak="${card.word}">🔊 Озвучить</button>
             <button class="btn-subtle" id="fcRepeat">↻ Повторить</button>
-            <button class="btn-primary" id="fcKnow" data-vid="${card.id}">✅ Знаю</button>
+            <button class="btn-primary" id="fcKnow" data-vid="${card.id}">✅ Знаю (+5 XP)</button>
           </div>
         </div>
       ` : `<div class="card">Нет слов для этого фильтра.</div>`}
@@ -477,9 +684,11 @@
     switch (state.view) {
       case "kana": content.innerHTML = renderKana(); break;
       case "lessons": content.innerHTML = renderLessons(); break;
+      case "lesson": content.innerHTML = renderLessonPage(state.activeLessonId); break;
       case "kanji": content.innerHTML = renderKanji(); break;
       case "grammar": content.innerHTML = renderGrammar(); break;
       case "reading": content.innerHTML = renderReading(); break;
+      case "anime": content.innerHTML = renderAnime(); break;
       case "flashcards": content.innerHTML = renderFlashcards(); break;
       default: content.innerHTML = renderDashboard();
     }
@@ -488,151 +697,159 @@
 
   function bindViewEvents() {
     $$("[data-goto]").forEach((el) => el.addEventListener("click", () => setView(el.dataset.goto)));
+    $$("[data-open-lesson]").forEach((el) => el.addEventListener("click", () => {
+      resetBuilder();
+      setView("lesson", el.dataset.openLesson);
+    }));
     $$("[data-speak]").forEach((el) => el.addEventListener("click", (e) => {
       e.stopPropagation();
       speak(el.dataset.speak);
     }));
+    $("#playAllExamples")?.addEventListener("click", (e) => {
+      try { speakSequence(JSON.parse(decodeURIComponent(e.currentTarget.dataset.all))); } catch {}
+    });
 
     // Kana
-    $$("[data-ktab]").forEach((b) => b.addEventListener("click", () => {
-      state.kanaTab = b.dataset.ktab;
-      quizItem = null;
-      save(); render();
-    }));
-    $$("[data-ksub]").forEach((b) => b.addEventListener("click", () => {
-      state.kanaSub = b.dataset.ksub;
-      save(); render();
-    }));
-    $("#toggleRomaji")?.addEventListener("click", () => {
-      state.showRomaji = !state.showRomaji;
-      save(); render();
-    });
+    $$("[data-ktab]").forEach((b) => b.addEventListener("click", () => { state.kanaTab = b.dataset.ktab; quizItem = null; save(); render(); }));
+    $$("[data-ksub]").forEach((b) => b.addEventListener("click", () => { state.kanaSub = b.dataset.ksub; save(); render(); }));
+    $("#toggleRomaji")?.addEventListener("click", () => { state.showRomaji = !state.showRomaji; save(); render(); });
     $$("[data-qopt]").forEach((b) => b.addEventListener("click", () => {
       if (quizLocked) return;
-      quizLocked = true;
-      quizTotal += 1;
-      const chosen = b.dataset.qopt;
-      if (chosen === quizItem.romaji) {
-        b.classList.add("correct");
-        quizScore += 1;
-        speak(quizItem.char);
+      quizLocked = true; quizTotal += 1;
+      if (b.dataset.qopt === quizItem.romaji) {
+        b.classList.add("correct"); quizScore += 1; speak(quizItem.char); addXp(5, "Кана");
       } else {
-        b.classList.add("wrong");
-        const right = $(`[data-qopt="${quizItem.romaji}"]`);
-        if (right) right.classList.add("correct");
+        b.classList.add("wrong"); $(`[data-qopt="${quizItem.romaji}"]`)?.classList.add("correct");
       }
-      const scorePill = $(".quiz-box .pill");
-      if (scorePill) scorePill.textContent = `Счёт: ${quizScore} / ${quizTotal}`;
+      const sp = $(".quiz-box .pill"); if (sp) sp.textContent = `Счёт: ${quizScore} / ${quizTotal}`;
     }));
-    $("#nextQuiz")?.addEventListener("click", () => {
-      pickQuizItem();
+    $("#nextQuiz")?.addEventListener("click", () => { pickQuizItem(); render(); });
+
+    // Lessons list
+    $$("[data-lesson]").forEach((cb) => cb.addEventListener("change", () => {
+      const was = !!state.lessonsDone[cb.dataset.lesson];
+      state.lessonsDone[cb.dataset.lesson] = cb.checked;
+      if (cb.checked && !was) addXp(30, "Урок пройден");
+      else save();
+      render();
+    }));
+
+    // Dedicated Lesson page
+    $$("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+      builderPicked.push(b.dataset.pick); builderResult = ""; render();
+    }));
+    $$("[data-unpick]").forEach((b) => b.addEventListener("click", () => {
+      builderPicked.splice(Number(b.dataset.unpick), 1); builderResult = ""; render();
+    }));
+    $("#clearBuilder")?.addEventListener("click", () => { resetBuilder(); render(); });
+    $("#checkBuilder")?.addEventListener("click", (e) => {
+      const ans = e.currentTarget.dataset.ans;
+      const got = builderPicked.join(" ").trim();
+      if (got === ans) {
+        builderResult = "✅ Верно! Отличная работа!";
+        speak(ans.replace(/\s+/g, ""));
+        addXp(20, "Сборка фразы");
+      } else {
+        builderResult = `❌ Почти! Попробуй ещё раз.`;
+      }
+      render();
+    });
+    $$("[data-lq-ans]").forEach((btn) => btn.addEventListener("click", () => {
+      const [, oi, ans] = btn.dataset.lqAns.split(":");
+      const wrap = btn.closest("[data-lquiz]");
+      if (!wrap) return;
+      $$("[data-lq-ans]", wrap).forEach((b2) => {
+        b2.disabled = true;
+        const [, boi] = b2.dataset.lqAns.split(":");
+        if (boi === ans) b2.classList.add("correct");
+        else if (b2 === btn) b2.classList.add("wrong");
+      });
+      if (oi === ans) addXp(15, "Мини-тест");
+    }));
+    $("#toggleLessonDonePage")?.addEventListener("click", (e) => {
+      const lid = e.currentTarget.dataset.lid;
+      const nextVal = !state.lessonsDone[lid];
+      state.lessonsDone[lid] = nextVal;
+      if (nextVal) addXp(30, "Урок завершён!");
+      else save();
       render();
     });
 
-    // Lessons
-    $$("[data-lesson]").forEach((cb) => cb.addEventListener("change", () => {
-      state.lessonsDone[cb.dataset.lesson] = cb.checked;
-      save();
-      render();
-    }));
-    $$("[data-open-lesson]").forEach((b) => b.addEventListener("click", () => {
-      openLessonModal(b.dataset.openLesson);
-    }));
-
     // Kanji
-    $$("[data-klvl]").forEach((b) => b.addEventListener("click", () => {
-      state.kanjiFilter = b.dataset.klvl;
-      save(); render();
-    }));
+    $$("[data-klvl]").forEach((b) => b.addEventListener("click", () => { state.kanjiFilter = b.dataset.klvl; save(); render(); }));
     $$("[data-kanji]").forEach((t) => t.addEventListener("click", () => openKanjiModal(t.dataset.kanji)));
 
     // Grammar
-    $$("[data-glvl]").forEach((b) => b.addEventListener("click", () => {
-      state.grammarFilter = b.dataset.glvl;
-      save(); render();
-    }));
+    $$("[data-glvl]").forEach((b) => b.addEventListener("click", () => { state.grammarFilter = b.dataset.glvl; save(); render(); }));
 
     // Reading
-    $$("[data-rlvl]").forEach((b) => b.addEventListener("click", () => {
-      state.readingFilter = b.dataset.rlvl;
-      save(); render();
-    }));
-    $("#toggleFurigana")?.addEventListener("click", () => {
-      state.showFurigana = !state.showFurigana;
-      save(); render();
-    });
+    $$("[data-rlvl]").forEach((b) => b.addEventListener("click", () => { state.readingFilter = b.dataset.rlvl; save(); render(); }));
+    $("#toggleFurigana")?.addEventListener("click", () => { state.showFurigana = !state.showFurigana; save(); render(); });
     $$("[data-rdone]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.rdone;
-      state.readingsDone[id] = !state.readingsDone[id];
-      save(); render();
+      const nextVal = !state.readingsDone[id];
+      state.readingsDone[id] = nextVal;
+      if (nextVal) addXp(15, "Чтение");
+      else save();
+      render();
     }));
 
-    // Flashcards
-    $$("[data-flvl]").forEach((b) => b.addEventListener("click", () => {
-      state.fcFilter = b.dataset.flvl;
-      state.fcIndex = 0;
-      state.fcFlipped = false;
-      save(); render();
+    // Anime Dojo
+    $$("[data-acat]").forEach((b) => b.addEventListener("click", () => { state.animeFilter = b.dataset.acat; save(); render(); }));
+    $$("[data-adone]").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.adone;
+      const nextVal = !state.animeLearned[id];
+      state.animeLearned[id] = nextVal;
+      if (nextVal) addXp(10, "Аниме-фраза");
+      else save();
+      render();
     }));
-    $("#fcBox")?.addEventListener("click", () => {
-      state.fcFlipped = !state.fcFlipped;
-      render();
-    });
-    $("#fcRepeat")?.addEventListener("click", () => {
-      state.fcIndex += 1;
-      state.fcFlipped = false;
-      render();
-    });
+    $$("[data-aqopt]").forEach((b) => b.addEventListener("click", () => {
+      if (aqLocked) return;
+      aqLocked = true;
+      if (b.dataset.aqopt === aqItem.ans) {
+        b.classList.add("correct"); speak(aqItem.ans); addXp(15, "Аниме-квиз");
+      } else {
+        b.classList.add("wrong");
+        $$("[data-aqopt]").forEach((x) => { if (x.dataset.aqopt === aqItem.ans) x.classList.add("correct"); });
+      }
+    }));
+    $("#nextAnimeQuiz")?.addEventListener("click", () => { pickAnimeQuiz(); render(); });
+
+    // Flashcards
+    $$("[data-flvl]").forEach((b) => b.addEventListener("click", () => { state.fcFilter = b.dataset.flvl; state.fcIndex = 0; state.fcFlipped = false; save(); render(); }));
+    $("#fcBox")?.addEventListener("click", () => { state.fcFlipped = !state.fcFlipped; render(); });
+    $("#fcRepeat")?.addEventListener("click", () => { state.fcIndex += 1; state.fcFlipped = false; render(); });
     $("#fcKnow")?.addEventListener("click", (e) => {
-      state.vocabKnown[e.currentTarget.dataset.vid] = true;
-      state.fcIndex += 1;
-      state.fcFlipped = false;
-      save(); render();
+      const vid = e.currentTarget.dataset.vid;
+      const was = !!state.vocabKnown[vid];
+      state.vocabKnown[vid] = true;
+      state.fcIndex += 1; state.fcFlipped = false;
+      if (!was) addXp(5, "Слово");
+      else save();
+      render();
     });
   }
 
   // Modal events
   $("#modalClose").addEventListener("click", closeModal);
-  $("#modalBackdrop").addEventListener("click", (e) => {
-    if (e.target.id === "modalBackdrop") closeModal();
-  });
+  $("#modalBackdrop").addEventListener("click", (e) => { if (e.target.id === "modalBackdrop") closeModal(); });
   $("#modalBody").addEventListener("click", (e) => {
     const sp = e.target.closest("[data-speak]");
     if (sp) { speak(sp.dataset.speak); return; }
     const tg = e.target.closest("#toggleKanjiLearned");
     if (tg) {
       const ch = tg.dataset.ch;
-      state.kanjiLearned[ch] = !state.kanjiLearned[ch];
-      save();
+      const nextVal = !state.kanjiLearned[ch];
+      state.kanjiLearned[ch] = nextVal;
+      if (nextVal) addXp(10, "Кандзи");
+      else save();
       openKanjiModal(ch);
       if (state.view === "kanji") render();
-      return;
-    }
-    const lq = e.target.closest("[data-lq-ans]");
-    if (lq) {
-      const [qi, oi, ans] = lq.dataset.lqAns.split(":");
-      const wrap = lq.closest("[data-lquiz]");
-      if (wrap) {
-        $$("[data-lq-ans]", wrap).forEach((btn) => {
-          btn.disabled = true;
-          const [, boi] = btn.dataset.lqAns.split(":");
-          if (boi === ans) btn.classList.add("correct");
-          else if (btn === lq) btn.classList.add("wrong");
-        });
-      }
-      return;
-    }
-    const tl = e.target.closest("#toggleLessonDoneModal");
-    if (tl) {
-      const lid = tl.dataset.lid;
-      state.lessonsDone[lid] = !state.lessonsDone[lid];
-      save();
-      openLessonModal(lid);
-      if (state.view === "lessons") render();
     }
   });
 
-  // Global search
+  // Global search (including anime phrases!)
   const searchInput = $("#globalSearch");
   const searchResults = $("#searchResults");
 
@@ -641,6 +858,11 @@
     if (!term) { searchResults.classList.add("hidden"); return; }
     const hits = [];
 
+    ANIME.phrases.forEach((p) => {
+      if (p.jp.includes(q) || p.meaning.toLowerCase().includes(term) || p.reading.toLowerCase().includes(term) || p.scene.toLowerCase().includes(term)) {
+        hits.push({ label: `${p.jp} — ${p.meaning}`, meta: `Аниме · ${p.level}`, action: () => { state.animeFilter = "ALL"; setView("anime"); } });
+      }
+    });
     DATA.kanji.forEach((k) => {
       if (k.c.includes(q) || k.m.toLowerCase().includes(term) || k.on.toLowerCase().includes(term) || k.kun.toLowerCase().includes(term)) {
         hits.push({ label: `${k.c} — ${k.m}`, meta: `Кандзи · ${k.l}`, action: () => openKanjiModal(k.c) });
@@ -653,7 +875,8 @@
     });
     DATA.lessons.forEach((l) => {
       if (l.title.toLowerCase().includes(term) || l.desc.toLowerCase().includes(term)) {
-        hits.push({ label: l.title, meta: `Урок · ${l.level}`, action: () => setView("lessons") });
+        const hasDetail = !!(window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]);
+        hits.push({ label: l.title, meta: `Урок · ${l.level}`, action: () => hasDetail ? setView("lesson", l.id) : setView("lessons") });
       }
     });
     DATA.readings.forEach((r) => {
@@ -661,47 +884,31 @@
         hits.push({ label: r.title, meta: `Чтение · ${r.level}`, action: () => { state.readingFilter = "ALL"; setView("reading"); } });
       }
     });
-    DATA.flashcards.forEach((v) => {
-      if (v.word.includes(q) || v.reading.toLowerCase().includes(term) || v.meaning.toLowerCase().includes(term)) {
-        hits.push({ label: `${v.word} — ${v.meaning}`, meta: `Слово · ${v.level}`, action: () => { state.fcFilter = "ALL"; setView("flashcards"); } });
-      }
-    });
 
     if (!hits.length) {
-      searchResults.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--muted);">Ничего не найдено</div>`;
+      searchResults.innerHTML = `<div style="padding:10px 12px;font-size:13px;color:var(--text-muted);">Ничего не найдено</div>`;
     } else {
-      searchResults.innerHTML = hits.slice(0, 10).map((h, i) => `
-        <button class="search-hit" data-hit="${i}">
-          <span>${h.label}</span><small>${h.meta}</small>
-        </button>
-      `).join("");
-      $$("[data-hit]", searchResults).forEach((b) => {
-        b.addEventListener("click", () => {
-          searchResults.classList.add("hidden");
-          searchInput.value = "";
-          hits[Number(b.dataset.hit)].action();
-        });
-      });
+      searchResults.innerHTML = hits.slice(0, 10).map((h, i) => `<button class="search-hit" data-hit="${i}"><span>${h.label}</span><small>${h.meta}</small></button>`).join("");
+      $$("[data-hit]", searchResults).forEach((b) => b.addEventListener("click", () => {
+        searchResults.classList.add("hidden");
+        searchInput.value = "";
+        hits[Number(b.dataset.hit)].action();
+      }));
     }
     searchResults.classList.remove("hidden");
   }
 
   searchInput.addEventListener("input", () => runSearch(searchInput.value));
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".search-box")) searchResults.classList.add("hidden");
-  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".search-box")) searchResults.classList.add("hidden"); });
 
-  // Static shell listeners
+  // Shell listeners
   $$(".nav-btn, .tab-btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   $("#brandHome")?.addEventListener("click", () => setView("dashboard"));
-  $("#themeToggle").addEventListener("click", () => {
-    state.theme = state.theme === "dark" ? "light" : "dark";
-    applyTheme();
-    save();
-  });
+  $("#themeToggle").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); save(); });
+  window.addEventListener("hashchange", applyHash);
 
   // Boot
   applyTheme();
-  updateProgressUI();
-  setView(state.view);
+  updateRankUI();
+  if (!applyHash()) setView(state.view === "lesson" && !state.activeLessonId ? "lessons" : state.view, state.activeLessonId, false);
 })();
