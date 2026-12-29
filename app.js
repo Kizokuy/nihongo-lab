@@ -1391,21 +1391,65 @@
         <div class="chips">
           ${["ALL", "N5", "N4", "N3"].map((lv) => `<button class="chip ${counterLvl === lv ? "active" : ""}" data-clvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}
         </div>
-        <div class="grid-2">
+        <div class="grammar-grid-compact">
           ${cItems.map((c) => `
-            <div class="card">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
-                <strong class="jp" style="font-size:20px;color:var(--rose);">${c.suffix} <span style="font-size:13px;color:var(--text-muted);font-weight:400;">(${c.reading})</span></strong>
-                <span class="pill pill-${c.level.toLowerCase()}">${c.level}</span>
+            <div class="grammar-tile" data-open-counter="${c.suffix}" role="button" tabindex="0">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="pill pill-${c.level.toLowerCase()}" style="font-size:10px;padding:2px 7px;">${c.level}</span>
+                <span style="font-size:10.5px;color:var(--text-muted);">${c.reading}</span>
               </div>
-              <div style="font-weight:600;font-size:14px;">${c.forWhat}</div>
-              <div class="jp" style="font-size:12.5px;color:var(--text-muted);margin:6px 0;">${c.ex}</div>
-              <div style="font-size:12px;color:var(--gold);background:var(--gold-soft);padding:6px 9px;border-radius:8px;">${c.warn}</div>
+              <div class="grammar-tile-pat">${c.suffix}</div>
+              <div class="grammar-tile-title">${c.forWhat}</div>
+              <div class="grammar-tile-sum">${c.warn}</div>
             </div>
           `).join("")}
         </div>
       ` : ""}
     `;
+  }
+
+  function openCounterModal(suffix) {
+    const c = THEORY.counters.find((x) => x.suffix === suffix);
+    const det = (window.NIHONGO_COUNTERS_DETAIL && window.NIHONGO_COUNTERS_DETAIL[suffix]) || { table: [], sentences: [] };
+    if (!c) return;
+    openModal(`
+      <div style="padding-right:34px;">
+        <span class="pill pill-${c.level.toLowerCase()}">${c.level} · Счётный суффикс</span>
+        <h2 class="jp" style="margin:8px 0 4px;font-size:28px;color:var(--rose);">${c.suffix} <span style="font-size:15px;color:var(--text-muted);font-weight:400;">(${c.reading})</span></h2>
+        <div style="font-weight:600;font-size:15px;margin-bottom:10px;">${c.forWhat}</div>
+      </div>
+      <div style="font-size:12.5px;color:var(--gold);background:var(--gold-soft);padding:8px 11px;border-radius:9px;margin-bottom:14px;">${c.warn}</div>
+      ${det.table.length ? `
+        <strong style="font-size:13px;">Произношение и написание (звёздочкой отмечены исключения):</strong>
+        <div style="margin:8px 0 16px;overflow-x:auto;border:1px solid var(--border);border-radius:10px;">
+          <table class="manga-table">
+            <thead><tr><th>№</th><th>Кандзи</th><th>Чтение</th></tr></thead>
+            <tbody>
+              ${det.table.map(([num, kj, rd, exc]) => `
+                <tr>
+                  <td style="font-weight:600;">${num}</td>
+                  <td class="jp" style="font-weight:700;">${kj}</td>
+                  <td class="jp" style="${exc ? "color:var(--rose);font-weight:700;" : ""}">${rd}${exc ? " *" : ""}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : ""}
+      ${det.sentences.length ? `
+        <strong style="font-size:13px;">Примеры в предложениях:</strong>
+        ${det.sentences.map(([jp, read, ru]) => `
+          <div class="example-line" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div class="jp" style="font-weight:600;">${jp}</div>
+              <div style="font-size:11.5px;color:var(--text-muted);">${read}</div>
+              <div style="font-size:12.5px;">${ru}</div>
+            </div>
+            <button class="audio-btn" data-speak="${jp}">${ICO.sound}</button>
+          </div>
+        `).join("")}
+      ` : ""}
+    `);
   }
 
   function render() {
@@ -1717,6 +1761,12 @@
     if (og) {
       e.preventDefault();
       setView("grammar-page", og.dataset.openGrammar);
+      return;
+    }
+    const oc = e.target.closest("[data-open-counter]");
+    if (oc) {
+      e.preventDefault();
+      openCounterModal(oc.dataset.openCounter);
       return;
     }
     const ol = e.target.closest("[data-open-lesson]");
