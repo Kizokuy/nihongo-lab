@@ -31,7 +31,8 @@
     readingFilter: "ALL",
     animeFilter: "ALL",
     showFurigana: true,
-    lessonsCollapsed: { "0": false, "N5": false, "N4": true, "N3": true, "N2": true, "N1": true },
+    lessonsCollapsed: { "0": true, "N5": true, "N4": true, "N3": true, "N2": true, "N1": true },
+    lessonsCollapseV34: true,
     fcDeck: "vocab",
     fcFilter: "ALL",
     fcIndex: 0,
@@ -41,10 +42,14 @@
   let state = { ...defaultState };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem("nihongo_lab_state_v1") || "{}");
+    const nextCollapsed = saved.lessonsCollapseV34
+      ? { ...defaultState.lessonsCollapsed, ...(saved.lessonsCollapsed || {}) }
+      : { "0": true, "N5": true, "N4": true, "N3": true, "N2": true, "N1": true };
     state = {
       ...defaultState,
       ...saved,
-      lessonsCollapsed: { ...defaultState.lessonsCollapsed, ...(saved.lessonsCollapsed || {}) }
+      lessonsCollapsed: nextCollapsed,
+      lessonsCollapseV34: true
     };
   } catch {}
 
@@ -503,49 +508,67 @@
 
   // Lessons list view
   function renderLessons() {
-    const groups = ["0", "N5", "N4", "N3", "N2", "N1"];
+    const stageMeta = [
+      { lvl: "0",  badge: "STAGE 0", kanji: "序", rank: "Старт и азбуки",  sub: "Первые слоги, звуки и ритм японского" },
+      { lvl: "N5", badge: "JLPT N5", kanji: "芽", rank: "Росток",          sub: "База, первые диалоги и простая манга" },
+      { lvl: "N4", badge: "JLPT N4", kanji: "歩", rank: "Уверенный шаг",   sub: "Разговорные формы, кейго и живой быт" },
+      { lvl: "N3", badge: "JLPT N3", kanji: "響", rank: "Резонанс",        sub: "Аниме без субтитров, эмоции и сокращения" },
+      { lvl: "N2", badge: "JLPT N2", kanji: "翼", rank: "Крылья",          sub: "Статьи, новости и свободная аргументация" },
+      { lvl: "N1", badge: "JLPT N1", kanji: "極", rank: "Вершина",         sub: "Литература, пресса и тончайшие нюансы" }
+    ];
     const collapsedMap = state.lessonsCollapsed || {};
     return `
       <div class="page-head">
         <div>
           <h1>План уроков</h1>
-          <p>Каждый уровень можно сворачивать. Уроки открываются на отдельной интерактивной странице.</p>
+          <p>6 ступеней от первых слогов до N1. Нажми на уровень, чтобы открыть список уроков.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn-subtle" id="expandAllLessons">Развернуть все</button>
           <button class="btn-subtle" id="collapseAllLessons">Свернуть все</button>
         </div>
       </div>
-      ${groups.map((lvl) => {
-        const items = DATA.lessons.filter((l) => l.level === lvl);
+      ${stageMeta.map((m) => {
+        const items = DATA.lessons.filter((l) => l.level === m.lvl);
         const done = items.filter((l) => state.lessonsDone[l.id]).length;
         const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-        const isCollapsed = !!collapsedMap[lvl];
+        const isCollapsed = collapsedMap[m.lvl] !== false;
+        const completeCls = done === items.length && items.length > 0 ? "is-complete" : "";
         return `
-          <div class="card lesson-group-card ${isCollapsed ? "is-collapsed" : ""}">
-            <button type="button" class="lesson-group-head" data-toggle-lgroup="${lvl}" aria-expanded="${!isCollapsed}">
-              <span class="lesson-group-title">
-                ${ICO.chevron}
-                <strong>${lvl === "0" ? "Этап 0 — Старт и азбуки" : "JLPT " + lvl}</strong>
+          <div class="card lesson-group-card stage-lvl-${m.lvl.toLowerCase()} ${isCollapsed ? "is-collapsed" : ""} ${completeCls}" data-lgroup-card="${m.lvl}">
+            <button type="button" class="lesson-group-head" data-toggle-lgroup="${m.lvl}" aria-expanded="${!isCollapsed}">
+              <span class="lg-watermark" aria-hidden="true">${m.kanji}</span>
+              <span class="lg-main">
+                <span class="lg-badges">
+                  <span class="lg-badge">${m.badge}</span>
+                  <span class="lg-rank">${m.rank}</span>
+                  ${done === items.length && items.length > 0 ? `<span class="lg-done-tag">${ICO.check} Пройдено</span>` : ""}
+                </span>
+                <span class="lg-sub">${m.sub}</span>
               </span>
               <span class="lesson-group-meta">
-                <span class="lesson-group-bar"><span style="width:${pct}%"></span></span>
-                <span class="pill">${done} / ${items.length}</span>
+                <span class="lg-progress-wrap">
+                  <span class="lg-count">${done} / ${items.length} <small>· ${pct}%</small></span>
+                  <span class="lesson-group-bar"><span style="width:${pct}%"></span></span>
+                </span>
+                <span class="lg-chev-wrap">${ICO.chevron}</span>
               </span>
             </button>
-            <div class="lesson-group-body ${isCollapsed ? "collapsed" : ""}">
-              ${items.map((l) => {
-                const hasDetail = !!(window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]);
-                return `
-                  <div class="lesson-row">
-                    <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${state.lessonsDone[l.id] ? "checked" : ""} />
-                    <div class="lesson-body" ${hasDetail ? `data-open-lesson="${l.id}" style="cursor:pointer;"` : ""}>
-                      <div class="lesson-title">${l.title}</div>
-                      <div class="lesson-desc">${l.desc}</div>
-                    </div>
-                    ${hasDetail ? `<button class="btn-subtle" data-open-lesson="${l.id}" style="flex-shrink:0;">Открыть →</button>` : ""}
-                  </div>`;
-              }).join("")}
+            <div class="lesson-group-body">
+              <div class="lesson-group-inner">
+                ${items.map((l) => {
+                  const hasDetail = !!(window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]);
+                  return `
+                    <div class="lesson-row">
+                      <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${state.lessonsDone[l.id] ? "checked" : ""} />
+                      <div class="lesson-body" ${hasDetail ? `data-open-lesson="${l.id}" style="cursor:pointer;"` : ""}>
+                        <div class="lesson-title">${l.title}</div>
+                        <div class="lesson-desc">${l.desc}</div>
+                      </div>
+                      ${hasDetail ? `<button class="btn-subtle" data-open-lesson="${l.id}" style="flex-shrink:0;">Открыть →</button>` : ""}
+                    </div>`;
+                }).join("")}
+              </div>
             </div>
           </div>
         `;
@@ -1663,23 +1686,36 @@
     }));
     $("#nextQuiz")?.addEventListener("click", () => { pickQuizItem(); render(); });
 
-    // Lessons list
+    // Lessons list (smooth CSS accordion toggle without full re-render flicker)
     $$("[data-toggle-lgroup]").forEach((btn) => btn.addEventListener("click", () => {
       const lvl = btn.dataset.toggleLgroup;
       if (!state.lessonsCollapsed) state.lessonsCollapsed = {};
-      state.lessonsCollapsed[lvl] = !state.lessonsCollapsed[lvl];
+      const nextCollapsed = !(state.lessonsCollapsed[lvl] !== false);
+      state.lessonsCollapsed[lvl] = nextCollapsed;
+      const card = btn.closest(".lesson-group-card");
+      if (card) {
+        card.classList.toggle("is-collapsed", nextCollapsed);
+        btn.setAttribute("aria-expanded", nextCollapsed ? "false" : "true");
+      }
       save();
-      render();
     }));
     $("#expandAllLessons")?.addEventListener("click", () => {
       state.lessonsCollapsed = { "0": false, "N5": false, "N4": false, "N3": false, "N2": false, "N1": false };
+      $$(".lesson-group-card").forEach((card) => {
+        card.classList.remove("is-collapsed");
+        const b = card.querySelector("[data-toggle-lgroup]");
+        if (b) b.setAttribute("aria-expanded", "true");
+      });
       save();
-      render();
     });
     $("#collapseAllLessons")?.addEventListener("click", () => {
       state.lessonsCollapsed = { "0": true, "N5": true, "N4": true, "N3": true, "N2": true, "N1": true };
+      $$(".lesson-group-card").forEach((card) => {
+        card.classList.add("is-collapsed");
+        const b = card.querySelector("[data-toggle-lgroup]");
+        if (b) b.setAttribute("aria-expanded", "false");
+      });
       save();
-      render();
     });
     $$("[data-lesson]").forEach((cb) => cb.addEventListener("change", () => {
       const was = !!state.lessonsDone[cb.dataset.lesson];
@@ -1990,7 +2026,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "33.0";
+  const APP_VERSION = "34.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
