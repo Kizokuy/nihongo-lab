@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.14.1", date: "30 дек", note: "Клик по тексту внутри урока теперь открывает нужную страницу чтения, прокручивает к нему и подсвечивает карточку." },
     { ver: "0.14.0", date: "30 дек", note: "Во все уроки N5–N1 добавлена подгрузка полного среза из всех 2 136 дзёё-кандзи (по классам 1–8 KANJIDIC2), распределённых равномерно по урокам." },
     { ver: "0.13.0", date: "30 дек", note: "Во все 74 урока добавлены блоки «Необходимые кандзи урока» (100% покрытие базы) и «Тексты для закрепления» со ссылками на чтение." },
     { ver: "0.12.3", date: "30 дек", note: "Фикс отступов модального окна на iPhone (ниже статус-бара), ровное перекрестие порядка черт кандзи и индикатор загрузки слов из базы." },
@@ -1142,7 +1143,7 @@
             </div>
             <div style="display:grid;gap:8px;">
               ${rObjs.map((r) => `
-                <button type="button" class="example-line" data-open-reading-lvl="${r.level}" style="text-align:left;border:0;border-left:3px solid var(--rose);cursor:pointer;width:100%;font-family:inherit;color:var(--text);">
+                <button type="button" class="example-line" data-open-reading="${r.id}" style="text-align:left;border:0;border-left:3px solid var(--rose);cursor:pointer;width:100%;font-family:inherit;color:var(--text);">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                     <strong>${r.title}</strong>
                     <span style="font-size:11px;color:var(--text-muted);">${state.readingsDone[r.id] ? `${ICO.check} Прочитано` : "Открыть →"}</span>
@@ -1660,7 +1661,7 @@
       ${slice.map((r) => {
         const done = !!state.readingsDone[r.id];
         return `
-          <div class="card" style="margin-bottom:16px;">
+          <div class="card" data-reading-card="${r.id}" style="margin-bottom:16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
                 <span class="pill pill-${r.level === "0" ? "n5" : r.level.toLowerCase()}">${r.level === "0" ? "Этап 0" : r.level}</span>
@@ -2640,6 +2641,29 @@
       openCounterModal(oc.dataset.openCounter);
       return;
     }
+    const orid = e.target.closest("[data-open-reading]");
+    if (orid) {
+      e.preventDefault();
+      const rid = orid.dataset.openReading;
+      const target = DATA.readings.find((x) => x.id === rid);
+      if (target) {
+        state.readingFilter = target.level;
+        const lvlList = DATA.readings.filter((x) => x.level === target.level);
+        const rIdx = lvlList.findIndex((x) => x.id === rid);
+        readingPage = rIdx >= 0 ? Math.floor(rIdx / READING_PAGE_SIZE) + 1 : 1;
+        save();
+        setView("reading");
+        setTimeout(() => {
+          const el = $(`[data-reading-card="${rid}"]`);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            el.classList.add("is-target-flash");
+            setTimeout(() => el.classList.remove("is-target-flash"), 1900);
+          }
+        }, 80);
+      }
+      return;
+    }
     const orl = e.target.closest("[data-open-reading-lvl]");
     if (orl) {
       e.preventDefault();
@@ -2680,7 +2704,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.14.0";
+    const APP_VERSION = "0.14.1";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
