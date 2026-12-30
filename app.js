@@ -2383,7 +2383,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "41.0";
+    const APP_VERSION = "42.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
