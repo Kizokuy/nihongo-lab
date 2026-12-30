@@ -788,8 +788,31 @@ ruby rt { font-family: "Noto Sans JP", sans-serif; font-size: 0.52em; color: var
 .fc-actions { display: flex; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
 /* Modal & Toast */
-.modal-backdrop { position: fixed; inset: 0; background: rgba(12, 13, 20, 0.56); backdrop-filter: blur(4px); display: grid; place-items: center; padding: 18px; z-index: 100; }
-.modal { background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 18px; max-width: 520px; width: 100%; padding: 26px 24px 22px; position: relative; box-shadow: var(--shadow); max-height: 90vh; overflow-y: auto; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 13, 20, 0.58);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  display: grid;
+  place-items: center;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);
+  z-index: 100;
+}
+.modal {
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  max-width: 520px;
+  width: 100%;
+  padding: 26px 24px 22px;
+  position: relative;
+  box-shadow: var(--shadow);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
 .modal-close { position: absolute; top: 14px; right: 14px; }
 .modal-kanji-big { font-family: var(--font-serif); font-size: 76px; font-weight: 600; text-align: center; line-height: 1.1; }
 .stroke-box {
@@ -844,10 +867,11 @@ body.audio-off [data-speak-seq] {
 .stroke-box {
   background-color: #ffffff;
   background-image:
-    linear-gradient(to right, rgba(67, 86, 140, 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(67, 86, 140, 0.16) 1px, transparent 1px);
-  background-size: 50% 50%;
-  background-position: center;
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(67, 86, 140, 0.22) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(67, 86, 140, 0.22) 50%, transparent calc(50% + 0.5px));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  aspect-ratio: 1 / 1;
 }
 
 .manga-table tbody tr:hover td {
@@ -1747,6 +1771,32 @@ body::-webkit-scrollbar-thumb:hover {
 body.dark .drill-feedback.is-ok { color: #5ac49e; }
 .drill-feedback.is-wrong { color: #b84a55; }
 .drill-feedback.is-warn { color: var(--text-muted); }
+
+/* v0.12.3: Kanji dictionary async loading indicator */
+.km-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  width: 100%;
+}
+.km-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--rose);
+  animation: kmSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes kmSpin {
+  to { transform: rotate(360deg); }
+}
 .xp-row {
   display: flex;
   align-items: center;
