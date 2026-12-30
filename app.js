@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.15.0", date: "30 дек", note: "Тексты для закрепления теперь встроены целиком прямо внутрь уроков (с фуриганой, переводом, подробным разбором и кнопкой «В разделе Чтение →»). Добавлены 10 новых больших многоабзацных текстов и диалогов (N5–N1, всего 54 текста) и исправлен порядок загрузки ссылок на чтение." },
     { ver: "0.14.2", date: "30 дек", note: "Фикс ширины кнопок в блоке «Тексты для закрепления» внутри урока — больше не вылезают за правый край карточки." },
     { ver: "0.14.1", date: "30 дек", note: "Клик по тексту внутри урока теперь открывает нужную страницу чтения, прокручивает к нему и подсвечивает карточку." },
     { ver: "0.14.0", date: "30 дек", note: "Во все уроки N5–N1 добавлена подгрузка полного среза из всех 2 136 дзёё-кандзи (по классам 1–8 KANJIDIC2), распределённых равномерно по урокам." },
@@ -1138,20 +1139,15 @@
         ` : "";
         const rHtml = rObjs.length ? `
           <div class="card lesson-section">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <h2 style="margin:0;">Тексты для закрепления (${rObjs.length})</h2>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+              <div>
+                <h2 style="margin:0;">Тексты для закрепления (${rObjs.length})</h2>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Полные тексты с разбором прямо здесь — не нужно прыгать между разделами</div>
+              </div>
               <button class="btn-subtle" data-open-reading-lvl="${l.level}" style="padding:5px 10px;font-size:12px;">Все тексты ${l.level === "0" ? "Этапа 0" : l.level} →</button>
             </div>
-            <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;">
-              ${rObjs.map((r) => `
-                <button type="button" class="example-line" data-open-reading="${r.id}" style="text-align:left;border:0;border-left:3px solid var(--rose);cursor:pointer;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;font-family:inherit;color:var(--text);">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;">
-                    <strong style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.title}</strong>
-                    <span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">${state.readingsDone[r.id] ? `${ICO.check} Прочитано` : "Открыть →"}</span>
-                  </div>
-                  <div class="jp" style="font-size:13px;color:var(--text-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${r.plain}</div>
-                </button>
-              `).join("")}
+            <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;">
+              ${rObjs.map((r) => renderReadingCard(r, { embedded: true })).join("")}
             </div>
           </div>
         ` : "";
@@ -1646,42 +1642,35 @@
   let readingPage = 1;
   const READING_PAGE_SIZE = 8;
 
-  function renderReading() {
-    const levels = ["ALL", "0", "N5", "N4", "N3", "N2", "N1"];
-    const items = DATA.readings.filter((r) => state.readingFilter === "ALL" || r.level === state.readingFilter);
-    const totalPages = Math.max(1, Math.ceil(items.length / READING_PAGE_SIZE));
-    if (readingPage > totalPages) readingPage = totalPages;
-    if (readingPage < 1) readingPage = 1;
-    const slice = items.slice((readingPage - 1) * READING_PAGE_SIZE, readingPage * READING_PAGE_SIZE);
+  function renderReadingCard(r, opts = {}) {
+    const done = !!state.readingsDone[r.id];
+    const embedded = !!opts.embedded;
+    const cardStyle = embedded
+      ? "padding:14px;border-radius:14px;border:1px solid var(--border);border-left:3px solid var(--rose);background:var(--surface-2);min-width:0;max-width:100%;box-sizing:border-box;"
+      : "margin-bottom:16px;";
+    const cardAttr = embedded ? `data-embedded-reading="${r.id}"` : `class="card" data-reading-card="${r.id}"`;
     return `
-      <div class="page-head">
-        <div><h1>Тексты и чтение</h1><p>${DATA.readings.length} градуированных текстов от каны до N1 · показано ${slice.length} из ${items.length}</p></div>
-        <button class="btn-subtle" id="toggleFurigana">${state.showFurigana ? "Скрыть фуригану" : "Показать фуригану"}</button>
-      </div>
-      <div class="chips">${levels.map((lv) => `<button class="chip ${state.readingFilter === lv ? "active" : ""}" data-rlvl="${lv}">${lv === "ALL" ? "Все тексты" : (lv === "0" ? "Этап 0 (Кана)" : lv)}</button>`).join("")}</div>
-      ${slice.map((r) => {
-        const done = !!state.readingsDone[r.id];
-        return `
-          <div class="card" data-reading-card="${r.id}" style="margin-bottom:16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-              <div>
+          <div ${cardAttr} style="${cardStyle}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div style="min-width:0;flex:1 1 200px;">
                 <span class="pill pill-${r.level === "0" ? "n5" : r.level.toLowerCase()}">${r.level === "0" ? "Этап 0" : r.level}</span>
-                <strong style="margin-left:8px;font-size:17px;">${r.title}</strong>
-                <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${r.subtitle}</div>
+                <strong style="margin-left:8px;font-size:${embedded ? "15.5px" : "17px"};">${r.title}</strong>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">${r.subtitle}</div>
               </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="audio-btn" data-speak="${r.plain}">${ICO.sound} Озвучить</button>
-                <button class="btn-subtle" data-rdone="${r.id}">${done ? `${ICO.check} Прочитано` : "Прочитано (+15 XP)"}</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="audio-btn" data-speak="${r.plain}">${ICO.sound} Озвучить</button>
+                <button type="button" class="btn-subtle" data-rdone="${r.id}">${done ? `${ICO.check} Прочитано` : "Прочитано (+15 XP)"}</button>
+                ${embedded ? `<button type="button" class="btn-subtle" data-open-reading="${r.id}" style="font-size:11.5px;padding:6px 10px;" title="Показать, где этот текст находится в разделе Чтение">Где в Чтении →</button>` : ""}
               </div>
             </div>
-            <div class="reading-text">${r.html}</div>
+            <div class="reading-text" style="max-width:100%;overflow-wrap:anywhere;">${r.html}</div>
             <div class="reveal-stack">
               <details class="reveal-box reveal-translation">
                 <summary class="reveal-summary">
                   <span class="reveal-label">${ICO.translate} Перевод</span>
                   ${ICO.chevron}
                 </summary>
-                <div class="reveal-body">${r.translation}</div>
+                <div class="reveal-body" style="white-space:pre-line;">${r.translation}</div>
               </details>
               <details class="reveal-box reveal-notes">
                 <summary class="reveal-summary">
@@ -1743,7 +1732,22 @@
             </div>
           </div>
         `;
-      }).join("")}
+  }
+
+  function renderReading() {
+    const levels = ["ALL", "0", "N5", "N4", "N3", "N2", "N1"];
+    const items = DATA.readings.filter((r) => state.readingFilter === "ALL" || r.level === state.readingFilter);
+    const totalPages = Math.max(1, Math.ceil(items.length / READING_PAGE_SIZE));
+    if (readingPage > totalPages) readingPage = totalPages;
+    if (readingPage < 1) readingPage = 1;
+    const slice = items.slice((readingPage - 1) * READING_PAGE_SIZE, readingPage * READING_PAGE_SIZE);
+    return `
+      <div class="page-head">
+        <div><h1>Тексты и чтение</h1><p>${DATA.readings.length} градуированных текстов от каны до N1 · показано ${slice.length} из ${items.length}</p></div>
+        <button class="btn-subtle" id="toggleFurigana">${state.showFurigana ? "Скрыть фуригану" : "Показать фуригану"}</button>
+      </div>
+      <div class="chips">${levels.map((lv) => `<button class="chip ${state.readingFilter === lv ? "active" : ""}" data-rlvl="${lv}">${lv === "ALL" ? "Все тексты" : (lv === "0" ? "Этап 0 (Кана)" : lv)}</button>`).join("")}</div>
+      ${slice.map((r) => renderReadingCard(r)).join("")}
       ${totalPages > 1 ? `
         <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;">
           <button class="btn-subtle" id="readingPrev" ${readingPage <= 1 ? "disabled" : ""}>← Назад</button>
@@ -2705,7 +2709,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.14.2";
+    const APP_VERSION = "0.15.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
