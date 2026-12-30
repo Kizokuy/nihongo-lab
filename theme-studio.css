@@ -130,14 +130,16 @@ body {
 }
 @media (prefers-reduced-motion: reduce) { .sakura-bg { display: none; } }
 
-/* Header */
+/* Header (permanently fixed for rock-solid iOS PWA behavior) */
 .app-header {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 40;
+  left: 0;
+  right: 0;
+  z-index: 60;
   height: calc(var(--header-h) + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
-  background: rgba(21, 23, 34, 0.94);
+  background: rgba(21, 23, 34, 0.96);
   color: var(--header-text);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
@@ -234,7 +236,7 @@ body {
   z-index: 1;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 22px 22px 84px;
+  padding: calc(var(--header-h) + env(safe-area-inset-top) + 22px) 22px 84px;
 }
 
 /* Search */
@@ -2070,7 +2072,7 @@ body.dark .criteria-chip.is-ok .criteria-num {
 @media (max-width: 860px) {
   .desktop-nav { display: none; }
   .mobile-tabbar { display: flex; }
-  .app-main { padding: 14px 14px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 32px); }
+  .app-main { padding: calc(var(--header-h) + env(safe-area-inset-top) + 14px) 14px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 32px); }
   .grid-2, .grid-3, .grid-4, .manga-grid, .mentor-duo { grid-template-columns: 1fr; }
   .hero { flex-direction: column; align-items: flex-start; padding: 22px 20px; }
   .hero-duo { width: 100%; }
