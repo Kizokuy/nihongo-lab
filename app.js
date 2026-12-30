@@ -218,6 +218,7 @@
             : `<button type="button" class="btn-subtle" id="armResetAllBtn" style="color:#b84a55;border-color:rgba(184,74,85,0.4);">Сбросить прогресс</button>`}
         </div>
       </div>
+      <div style="margin-top:10px;text-align:center;font-size:11px;color:var(--text-muted);opacity:0.75;">Nihongo Lab v${APP_VERSION}</div>
     `);
   }
 
@@ -2383,7 +2384,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "42.0";
+    const APP_VERSION = "0.10.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
