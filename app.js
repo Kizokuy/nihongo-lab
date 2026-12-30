@@ -800,16 +800,14 @@
       { lvl: "N1", badge: "JLPT N1", kanji: "極", rank: "Вершина",         sub: "Литература, пресса и тончайшие нюансы" }
     ];
     const collapsedMap = state.lessonsCollapsed || {};
+    const anyOpen = stageMeta.some((m) => collapsedMap[m.lvl] === false);
     return `
       <div class="page-head">
         <div>
           <h1>План уроков</h1>
           <p>6 ступеней от первых слогов до N1. Нажми на уровень, чтобы открыть список уроков.</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn-subtle" id="expandAllLessons">Развернуть все</button>
-          <button class="btn-subtle" id="collapseAllLessons">Свернуть все</button>
-        </div>
+        <button class="btn-subtle" id="toggleAllLessons">${anyOpen ? "Свернуть все" : "Развернуть все"}</button>
       </div>
       ${stageMeta.map((m) => {
         const items = DATA.lessons.filter((l) => l.level === m.lvl);
@@ -1992,6 +1990,12 @@
       render();
     }));
     // Lessons list (smooth CSS accordion toggle without full re-render flicker)
+    const syncToggleAllBtn = () => {
+      const tb = $("#toggleAllLessons");
+      if (!tb) return;
+      const anyOpen = ["0", "N5", "N4", "N3", "N2", "N1"].some((lv) => state.lessonsCollapsed && state.lessonsCollapsed[lv] === false);
+      tb.textContent = anyOpen ? "Свернуть все" : "Развернуть все";
+    };
     $$("[data-toggle-lgroup]").forEach((btn) => btn.addEventListener("click", (e) => {
       if (e.target.closest("[data-mark-level]")) return;
       const lvl = btn.dataset.toggleLgroup;
@@ -2003,24 +2007,20 @@
         card.classList.toggle("is-collapsed", nextCollapsed);
         btn.setAttribute("aria-expanded", nextCollapsed ? "false" : "true");
       }
+      syncToggleAllBtn();
       save();
     }));
-    $("#expandAllLessons")?.addEventListener("click", () => {
-      state.lessonsCollapsed = { "0": false, "N5": false, "N4": false, "N3": false, "N2": false, "N1": false };
+    $("#toggleAllLessons")?.addEventListener("click", () => {
+      const lvls = ["0", "N5", "N4", "N3", "N2", "N1"];
+      const anyOpen = lvls.some((lv) => state.lessonsCollapsed && state.lessonsCollapsed[lv] === false);
+      const nextVal = anyOpen;
+      state.lessonsCollapsed = { "0": nextVal, "N5": nextVal, "N4": nextVal, "N3": nextVal, "N2": nextVal, "N1": nextVal };
       $$(".lesson-group-card").forEach((card) => {
-        card.classList.remove("is-collapsed");
+        card.classList.toggle("is-collapsed", nextVal);
         const b = card.querySelector("[data-toggle-lgroup]");
-        if (b) b.setAttribute("aria-expanded", "true");
+        if (b) b.setAttribute("aria-expanded", nextVal ? "false" : "true");
       });
-      save();
-    });
-    $("#collapseAllLessons")?.addEventListener("click", () => {
-      state.lessonsCollapsed = { "0": true, "N5": true, "N4": true, "N3": true, "N2": true, "N1": true };
-      $$(".lesson-group-card").forEach((card) => {
-        card.classList.add("is-collapsed");
-        const b = card.querySelector("[data-toggle-lgroup]");
-        if (b) b.setAttribute("aria-expanded", "false");
-      });
+      syncToggleAllBtn();
       save();
     });
     $$("[data-lesson]").forEach((cb) => cb.addEventListener("change", () => {
@@ -2384,7 +2384,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.10.0";
+    const APP_VERSION = "0.10.1";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
