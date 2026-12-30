@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.14.0", date: "30 дек", note: "Во все уроки N5–N1 добавлена подгрузка полного среза из всех 2 136 дзёё-кандзи (по классам 1–8 KANJIDIC2), распределённых равномерно по урокам." },
     { ver: "0.13.0", date: "30 дек", note: "Во все 74 урока добавлены блоки «Необходимые кандзи урока» (100% покрытие базы) и «Тексты для закрепления» со ссылками на чтение." },
     { ver: "0.12.3", date: "30 дек", note: "Фикс отступов модального окна на iPhone (ниже статус-бара), ровное перекрестие порядка черт кандзи и индикатор загрузки слов из базы." },
     { ver: "0.12.2", date: "30 дек", note: "Верхняя шапка жёстко зафиксирована (position: fixed), чтобы не уезжала при прокрутке на iPhone." },
@@ -1104,20 +1105,33 @@
         const rIds = (window.NIHONGO_LESSON_READINGS && window.NIHONGO_LESSON_READINGS[l.id]) || [];
         const kObjs = kChars.map((ch) => DATA.kanji.find((x) => x.c === ch)).filter(Boolean);
         const rObjs = rIds.map((rid) => DATA.readings.find((x) => x.id === rid)).filter(Boolean);
-        const kHtml = kObjs.length ? `
+        const kHtml = (kObjs.length || (l.level !== "0")) ? `
           <div class="card lesson-section">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-              <h2 style="margin:0;">Необходимые кандзи урока (${kObjs.length})</h2>
+              <h2 style="margin:0;">Необходимые кандзи урока${kObjs.length ? ` (${kObjs.length} осн.)` : ""}</h2>
               <span class="pill pill-${l.level === "0" ? "n5" : l.level.toLowerCase()}">${l.level === "0" ? "Этап 0" : l.level}</span>
             </div>
-            <div class="kanji-grid" style="grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;">
-              ${kObjs.map((k) => `
-                <div class="kanji-tile ${state.kanjiLearned[k.c] ? "learned" : ""}" data-kanji="${k.c}" style="padding:10px 6px;">
-                  <div class="kanji-glyph" style="font-size:28px;">${k.c}</div>
-                  <div class="kanji-mean" style="font-size:10.5px;">${k.m}</div>
+            ${kObjs.length ? `
+              <div class="kanji-grid" style="grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-bottom:10px;">
+                ${kObjs.map((k) => `
+                  <div class="kanji-tile ${state.kanjiLearned[k.c] ? "learned" : ""}" data-kanji="${k.c}" style="padding:10px 6px;">
+                    <div class="kanji-glyph" style="font-size:28px;">${k.c}</div>
+                    <div class="kanji-mean" style="font-size:10.5px;">${k.m}</div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+            ${l.level !== "0" ? `
+              <details class="reveal-box" data-lesson-joyo="${l.id}" data-lesson-lvl="${l.level}">
+                <summary class="reveal-summary" style="padding:8px 12px;font-size:12.5px;">
+                  <span class="reveal-label">Полный срез дзёё-кандзи урока (из 2 136)</span>
+                  ${ICO.chevron}
+                </summary>
+                <div class="reveal-body" id="lessonJoyoBody">
+                  <div class="km-loader"><span class="km-spinner"></span>Подождите, загружаю дзёё-кандзи для ${l.level}…</div>
                 </div>
-              `).join("")}
-            </div>
+              </details>
+            ` : ""}
           </div>
         ` : "";
         const rHtml = rObjs.length ? `
@@ -1172,10 +1186,36 @@
 
   // Kanji with Pagination + Full 2,136 Joyo Kanji live loader (KANJIDIC2 via kanjiapi.dev)
   const kanjiApiCache = {};
+  const kanjiGradeCache = {};
   let joyoList = null;
   let joyoLoading = false;
   let kanjiPage = 1;
   const KANJI_PER_PAGE = 60;
+
+  const LEVEL_GRADES = {
+    N5: [1],
+    N4: [2],
+    N3: [3, 4],
+    N2: [5, 6],
+    N1: [8]
+  };
+
+  async function fetchGradeKanji(lvl) {
+    const grades = LEVEL_GRADES[lvl];
+    if (!grades) return [];
+    const results = [];
+    for (const g of grades) {
+      if (!kanjiGradeCache[g]) {
+        try {
+          const r = await fetch(`https://kanjiapi.dev/v1/kanji/grade-${g}`);
+          if (r.ok) kanjiGradeCache[g] = await r.json();
+          else kanjiGradeCache[g] = [];
+        } catch { kanjiGradeCache[g] = []; }
+      }
+      results.push(...kanjiGradeCache[g]);
+    }
+    return results;
+  }
 
   async function ensureJoyoList() {
     if (joyoList || joyoLoading) return;
@@ -2197,6 +2237,43 @@
       render();
     }));
 
+    // Lazy-load exact Jōyō kanji slice for this lesson when drawer opens
+    const joyoDetails = $("[data-lesson-joyo]");
+    if (joyoDetails) {
+      joyoDetails.addEventListener("toggle", async () => {
+        if (!joyoDetails.open || joyoDetails.dataset.loaded) return;
+        joyoDetails.dataset.loaded = "1";
+        const lid = joyoDetails.dataset.lessonJoyo;
+        const lvl = joyoDetails.dataset.lessonLvl;
+        const body = $("#lessonJoyoBody");
+        if (!body) return;
+        const allForLvl = await fetchGradeKanji(lvl);
+        const ls = DATA.lessons.filter((x) => x.level === lvl);
+        const idx = ls.findIndex((x) => x.id === lid);
+        if (!allForLvl.length || idx < 0) {
+          body.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);">Не удалось загрузить базу KANJIDIC2 (нужен интернет).</div>`;
+          return;
+        }
+        const chunk = Math.ceil(allForLvl.length / ls.length);
+        const slice = allForLvl.slice(idx * chunk, (idx + 1) * chunk);
+        const localMap = new Map(DATA.kanji.map((k) => [k.c, k]));
+        body.innerHTML = `
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+            Урок ${idx + 1} из ${ls.length} · показано <strong>${slice.length}</strong> из <strong>${allForLvl.length}</strong> дзёё-кандзи уровня ${lvl} (нажми на любой для порядка черт и слов)
+          </div>
+          <div class="kanji-grid" style="grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;">
+            ${slice.map((ch) => {
+              const loc = localMap.get(ch);
+              return `<div class="kanji-tile ${state.kanjiLearned[ch] ? "learned" : ""}" data-kanji="${ch}" style="padding:7px 4px;">
+                <div class="kanji-glyph" style="font-size:24px;">${ch}</div>
+                ${loc ? `<div class="kanji-mean" style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${loc.m}</div>` : ""}
+              </div>`;
+            }).join("")}
+          </div>
+        `;
+      });
+    }
+
     // Dedicated Lesson page
     $$("[data-pick]").forEach((b) => b.addEventListener("click", () => {
       builderPicked.push(b.dataset.pick); builderResult = ""; render();
@@ -2603,7 +2680,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.13.0";
+    const APP_VERSION = "0.14.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
