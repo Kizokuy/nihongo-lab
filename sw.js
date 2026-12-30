@@ -1,4 +1,4 @@
-const APP_VERSION = "0.12.2";
+const APP_VERSION = "0.12.3";
 const CACHE_NAME = `nihongo-lab-${APP_VERSION}`;
 const ASSETS = [
   "./",
