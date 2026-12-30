@@ -1691,6 +1691,60 @@ body::-webkit-scrollbar-thumb:hover {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* v0.12.0: Visual SVG schemes and interactive fill-in-the-blank drills inside lessons */
+.lesson-scheme-wrap {
+  overflow-x: auto;
+  padding: 6px 0 2px;
+}
+.lesson-svg {
+  width: 100%;
+  min-width: 440px;
+  height: auto;
+  display: block;
+}
+.drill-row + .drill-row {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.drill-q {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.drill-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.drill-input {
+  min-width: 165px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+.drill-input:focus {
+  border-color: var(--rose);
+}
+.drill-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.drill-feedback {
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.drill-feedback.is-ok { color: #2f8567; }
+body.dark .drill-feedback.is-ok { color: #5ac49e; }
+.drill-feedback.is-wrong { color: #b84a55; }
+.drill-feedback.is-warn { color: var(--text-muted); }
 .xp-row {
   display: flex;
   align-items: center;
