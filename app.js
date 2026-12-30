@@ -222,7 +222,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
             <div style="font-size:13px;font-weight:700;">Обновления и версия</div>
-            <div style="font-size:12px;color:var(--text-muted);">Текущая: <strong>v${APP_VERSION}</strong> — единый статус ступеней и история версий</div>
+            <div style="font-size:12px;color:var(--text-muted);">Текущая: <strong>v${APP_VERSION}</strong> — ${(CHANGELOG.find((c) => c.ver === APP_VERSION) || CHANGELOG[0] || {}).note || ""}</div>
           </div>
           <button type="button" class="btn-subtle" id="checkUpdateBtn" style="padding:6px 11px;font-size:12px;">Проверить</button>
         </div>
@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.19.1", date: "30 дек", note: "Исправлено описание текущей версии в настройках — теперь всегда подтягивается актуальная запись из истории изменений." },
     { ver: "0.19.0", date: "30 дек", note: "Рубеж 100 уроков! +10 правил грамматики (всего 255), +6 новых уроков включая юбилейный 100-й (всего 100) и +6 объёмных текстов и диалогов (всего 78)." },
     { ver: "0.18.0", date: "30 дек", note: "Новая волна контента: +12 подробных правил грамматики N4–N1 (всего 245), +6 новых уроков N3–N1 (всего 94) и +6 объёмных текстов и диалогов N5–N1 (всего 72)." },
     { ver: "0.17.0", date: "30 дек", note: "Новая волна контента: +12 подробных правил грамматики N3–N1 (всего 233), +6 новых уроков N4–N1 (всего 88) и +6 объёмных текстов и диалогов N5–N1 (всего 66)." },
@@ -2713,7 +2714,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.19.0";
+    const APP_VERSION = "0.19.1";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
