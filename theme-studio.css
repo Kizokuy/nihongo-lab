@@ -994,72 +994,207 @@ body.no-furigana ruby:focus-within rt,
   color: var(--rose);
 }
 
-/* v21: Collapsible lesson level groups */
+/* v34: Thematic milestone lesson level cards + silky smooth CSS grid accordion */
 .lesson-group-card {
+  --lvl-color: var(--rose);
+  --lvl-soft: var(--rose-soft);
   padding: 0;
   margin-bottom: 14px;
   overflow: hidden;
+  border-left: 3.5px solid var(--lvl-color);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
+.lesson-group-card.stage-lvl-0  { --lvl-color: #6b7280; --lvl-soft: rgba(107, 114, 128, 0.13); }
+.lesson-group-card.stage-lvl-n5 { --lvl-color: #4f7d6e; --lvl-soft: rgba(79, 125, 110, 0.14); }
+.lesson-group-card.stage-lvl-n4 { --lvl-color: #4b6e94; --lvl-soft: rgba(75, 110, 148, 0.14); }
+.lesson-group-card.stage-lvl-n3 { --lvl-color: #6d5f94; --lvl-soft: rgba(109, 95, 148, 0.14); }
+.lesson-group-card.stage-lvl-n2 { --lvl-color: #8f5c7a; --lvl-soft: rgba(143, 92, 122, 0.14); }
+.lesson-group-card.stage-lvl-n1 { --lvl-color: #9e6b3f; --lvl-soft: rgba(158, 107, 63, 0.14); }
+
+body.dark .lesson-group-card.stage-lvl-0  { --lvl-color: #9aa2b1; --lvl-soft: rgba(154, 162, 177, 0.15); }
+body.dark .lesson-group-card.stage-lvl-n5 { --lvl-color: #77b39e; --lvl-soft: rgba(119, 179, 158, 0.15); }
+body.dark .lesson-group-card.stage-lvl-n4 { --lvl-color: #7ca4cf; --lvl-soft: rgba(124, 164, 207, 0.16); }
+body.dark .lesson-group-card.stage-lvl-n3 { --lvl-color: #a696d4; --lvl-soft: rgba(166, 150, 212, 0.16); }
+body.dark .lesson-group-card.stage-lvl-n2 { --lvl-color: #cf8fb3; --lvl-soft: rgba(207, 143, 179, 0.16); }
+body.dark .lesson-group-card.stage-lvl-n1 { --lvl-color: #d9a76a; --lvl-soft: rgba(217, 167, 106, 0.16); }
+
 .lesson-group-head {
+  position: relative;
   width: 100%;
   border: 0;
   background: var(--surface-alt);
   color: var(--text);
-  padding: 13px 18px;
+  padding: 20px 20px 19px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  font-size: 15px;
   border-bottom: 1px solid var(--border);
-  transition: background 0.14s ease;
+  overflow: hidden;
+  transition: background 0.18s ease, border-color 0.2s ease;
 }
 .lesson-group-card.is-collapsed .lesson-group-head {
   border-bottom-color: transparent;
 }
 .lesson-group-head:hover {
-  background: var(--rose-soft);
+  background: linear-gradient(90deg, var(--lvl-soft), var(--surface-alt) 70%);
 }
-.lesson-group-title {
-  display: inline-flex;
+.lg-watermark {
+  position: absolute;
+  right: 88px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-serif);
+  font-size: 74px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lvl-color);
+  opacity: 0.10;
+  pointer-events: none;
+  user-select: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.lesson-group-head:hover .lg-watermark {
+  opacity: 0.18;
+  transform: translateY(-50%) scale(1.06);
+}
+.lg-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.lg-badges {
+  display: flex;
   align-items: center;
   gap: 9px;
+  flex-wrap: wrap;
 }
-.lesson-group-meta {
+.lg-badge {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--lvl-soft);
+  color: var(--lvl-color);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.lg-rank {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.lg-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.lg-done-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lvl-color);
+}
+.lesson-group-meta {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   flex-shrink: 0;
 }
+.lg-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+.lg-count {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.lg-count small {
+  font-weight: 600;
+  color: var(--text-muted);
+}
 .lesson-group-bar {
-  width: 68px;
+  width: 82px;
   height: 5px;
   border-radius: 999px;
-  background: rgba(120, 115, 135, 0.22);
+  background: rgba(120, 124, 138, 0.22);
   overflow: hidden;
 }
 .lesson-group-bar > span {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--rose), var(--accent));
-  transition: width 0.25s ease;
+  background: var(--lvl-color);
+  transition: width 0.3s ease;
+}
+.lg-chev-wrap {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.lesson-group-head:hover .lg-chev-wrap {
+  border-color: var(--lvl-color);
 }
 .lg-chevron {
   width: 16px;
   height: 16px;
   color: var(--text-muted);
-  transition: transform 0.2s ease;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
   flex-shrink: 0;
 }
-.lesson-group-card.is-collapsed .lg-chevron {
-  transform: rotate(-90deg);
+.lesson-group-card:not(.is-collapsed) .lg-chevron {
+  transform: rotate(180deg);
+  color: var(--lvl-color);
 }
-.lesson-group-body.collapsed {
-  display: none;
+.lesson-group-card.is-collapsed .lg-chevron {
+  transform: rotate(0deg);
+}
+
+/* Smooth CSS Grid accordion */
+.lesson-group-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+.lesson-group-card.is-collapsed .lesson-group-body {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.lesson-group-inner {
+  overflow: hidden;
+}
+body.motion-off .lesson-group-body,
+body.motion-off .lg-chevron,
+body.motion-off .lg-watermark {
+  transition: none !important;
+}
+@media (max-width: 560px) {
+  .lesson-group-head { padding: 16px 14px; gap: 10px; }
+  .lg-watermark { right: 56px; font-size: 56px; }
+  .lg-rank { font-size: 16px; }
+  .lesson-group-bar { width: 58px; }
 }
 
 /* v21: Redesigned Translation & Breakdown disclosure controls */
