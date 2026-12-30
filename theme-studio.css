@@ -1797,6 +1797,13 @@ body.dark .drill-feedback.is-ok { color: #5ac49e; }
 @keyframes kmSpin {
   to { transform: rotate(360deg); }
 }
+
+/* v0.14.1: Direct jump highlight flash on target reading card */
+.is-target-flash {
+  border-color: var(--rose) !important;
+  box-shadow: 0 0 0 3px var(--rose-soft), var(--shadow) !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
 .xp-row {
   display: flex;
   align-items: center;
