@@ -218,9 +218,47 @@
             : `<button type="button" class="btn-subtle" id="armResetAllBtn" style="color:#b84a55;border-color:rgba(184,74,85,0.4);">Сбросить прогресс</button>`}
         </div>
       </div>
-      <div style="margin-top:10px;text-align:center;font-size:11px;color:var(--text-muted);opacity:0.75;">Nihongo Lab v${APP_VERSION}</div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <div>
+            <div style="font-size:13px;font-weight:700;">Обновления и версия</div>
+            <div style="font-size:12px;color:var(--text-muted);">Текущая: <strong>v${APP_VERSION}</strong> — единый статус ступеней и история версий</div>
+          </div>
+          <button type="button" class="btn-subtle" id="checkUpdateBtn" style="padding:6px 11px;font-size:12px;">Проверить</button>
+        </div>
+        <div id="updateCheckStatus" style="font-size:11.8px;color:var(--text-muted);margin-bottom:8px;display:none;"></div>
+        <details class="reveal-box">
+          <summary class="reveal-summary" style="padding:7px 11px;font-size:12.5px;">
+            <span class="reveal-label">История изменений</span>
+            ${ICO.chevron}
+          </summary>
+          <div class="reveal-body changelog-list">
+            ${CHANGELOG.map((item) => `
+              <div class="changelog-item">
+                <div class="changelog-head">
+                  <span class="lg-badge" style="font-size:10px;padding:2px 6px;">v${item.ver}</span>
+                  <span style="font-size:11px;color:var(--text-muted);">${item.date}</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text);margin-top:3px;line-height:1.45;">${item.note}</div>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      </div>
     `);
   }
+
+  const CHANGELOG = [
+    { ver: "0.11.1", date: "30 дек", note: "Единый статус ступеней без дублей (убран старый «Путник» и римские цифры), ручная проверка обновлений, история версий и тонкие скроллбары." },
+    { ver: "0.11.0", date: "30 дек", note: "Пагинация в «Чтении» (по 8 текстов), +6 форм глаголов (18), +10 счётных суффиксов (30) и новая вкладка «Частицы»." },
+    { ver: "0.10.1", date: "30 дек", note: "Одна умная кнопка «Развернуть все / Свернуть все» в разделе «Уроки»." },
+    { ver: "0.10.0", date: "30 дек", note: "Переход на SemVer (MAJOR.MINOR.PATCH) и полная прокачка всех 8 уроков N1." },
+    { ver: "0.9.x",  date: "29–30 дек", note: "Углублённые уроки N4 (16/16), N3 (10/10) и N2 (12/12), 44 текста с многоуровневыми разборами, 211 статей грамматики." },
+    { ver: "0.8.x",  date: "29 дек", note: "Журнал опыта (XP) с прокруткой, авто-синхронизация без висящих очков, сброс прогресса с подтверждением." },
+    { ver: "0.7.x",  date: "29 дек", note: "Динамическая система ступеней и 5 подэтапов внутри каждого уровня (Новичок → Мастер) с обязательными условиями перехода." },
+    { ver: "0.6.x",  date: "29 дек", note: "Иконка шестерёнки, переключатель акцента (Розовый / Индиго), режимы анимаций, блик на логотипе и нейтральный фон." },
+    { ver: "0.5.x",  date: "29 дек", note: "Автообновление как в GeulSpace (Service Worker + version.json), фиксы безопасных зон iPhone." }
+  ];
 
   // XP & Ranks
   function getRank(xp) {
@@ -361,9 +399,9 @@
     if (state.xp !== exact) state.xp = exact;
     const st = computeCurrentStage();
     const rt = $("#rankText");
-    if (rt) rt.textContent = `${st.current.kanji} ${st.targetCode} ${st.subTier.roman} · ${state.xp || 0} XP`;
+    if (rt) rt.textContent = `${st.fullRankLabel} · ${state.xp || 0} XP`;
     const rb = $("#rankBadge");
-    if (rb) rb.title = `${st.fullRankLabel} (${st.current.title}) · ${state.xp || 0} XP — открыть журнал`;
+    if (rb) rb.title = `${st.fullRankLabel} · ${state.xp || 0} XP — открыть журнал`;
   }
 
   let xpFilter = "ALL";
@@ -420,7 +458,7 @@
   function openXpModal() {
     const entries = getXpEntries();
     const sumFromItems = entries.reduce((s, e) => s + e.xp, 0);
-    const { cur, next, pct } = getRank(state.xp || 0);
+    const st = computeCurrentStage();
     const cats = ["ALL", "Уроки", "Грамматика", "Кандзи", "Чтение", "Аниме", "Слова"];
     const shown = entries.filter((e) => xpFilter === "ALL" || e.cat === xpFilter);
     const byCat = {};
@@ -435,12 +473,12 @@
       <div class="xp-summary-card">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">
           <div>
-            <strong style="font-size:20px;">${cur.badge} ${state.xp || 0} XP</strong>
-            <span style="font-size:12.5px;color:var(--text-muted);margin-left:6px;">${cur.title || cur.name || ""}</span>
+            <strong style="font-size:20px;">${state.xp || 0} XP</strong>
+            <span class="lg-badge" style="margin-left:8px;">${st.fullRankLabel}</span>
           </div>
-          ${next ? `<span style="font-size:12px;color:var(--text-muted);">До следующего: ${Math.max(0, next.min - (state.xp || 0))} XP</span>` : `<span class="pill">Макс. ранг</span>`}
+          <span style="font-size:12px;color:var(--text-muted);">Прогресс ступени: ${st.totalPct}%</span>
         </div>
-        <div class="bar-track" style="margin:8px 0 6px;"><div class="bar-fill" style="width:${pct}%;"></div></div>
+        <div class="bar-track" style="margin:8px 0 6px;"><div class="bar-fill" style="width:${st.totalPct}%;"></div></div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text-muted);">
           <span>По отмеченным пунктам: ${sumFromItems} XP (${entries.length} шт.)</span>
           ${hasDiff ? `<button type="button" class="btn-subtle" id="recalcXpBtn" style="padding:3px 9px;font-size:11.5px;">Синхронизировать XP</button>` : ""}
@@ -572,7 +610,6 @@
     const kanjiDone = Object.values(state.kanjiLearned).filter(Boolean).length;
     const readDone = Object.values(state.readingsDone).filter(Boolean).length;
     const animeDone = Object.values(state.animeLearned).filter(Boolean).length;
-    const { cur, next, pct } = getRank(state.xp || 0);
     const mentors = ANIME.mentors || [];
     const activeMentor = mentors.find((m) => m.id === state.mentor) || mentors[0];
     const qList = activeMentor ? activeMentor.quotes : (ANIME.senseiQuotes || []);
@@ -616,19 +653,6 @@
           <div class="jp" style="font-weight:700;font-size:17px;margin-top:4px;">${quote.jp}</div>
           <div style="font-size:13.5px;color:rgba(240,238,244,0.74);margin-top:3px;">${quote.ru}</div>
         </div>
-      </div>
-
-      <div class="card" style="margin-bottom:18px;">
-        <div class="rank-row">
-          <div class="rank-title">
-            <span>${cur.badge} ${cur.ru}</span>
-            <span class="pill pill-n4 jp">${cur.jp}</span>
-          </div>
-          <span style="font-size:13px;color:var(--text-muted);">
-            <strong>${state.xp || 0} XP</strong>${next ? ` / ${next.xp} XP до «${next.ru}»` : " · Максимальный ранг!"}
-          </span>
-        </div>
-        <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
       </div>
 
       ${daily ? `
@@ -2205,6 +2229,24 @@
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalBackdrop").addEventListener("click", (e) => { if (e.target.id === "modalBackdrop") closeModal(); });
   $("#modalBody").addEventListener("click", (e) => {
+    if (e.target.closest("#checkUpdateBtn")) {
+      const btn = e.target.closest("#checkUpdateBtn");
+      const stEl = $("#updateCheckStatus");
+      if (btn) { btn.disabled = true; btn.textContent = "Проверяю…"; }
+      if (stEl) { stEl.style.display = "block"; stEl.textContent = "Запрашиваю version.json…"; }
+      checkVersionJson().then((found) => {
+        if (btn) { btn.disabled = false; btn.textContent = "Проверить"; }
+        if (!stEl) return;
+        if (found) {
+          stEl.style.color = "var(--rose)";
+          stEl.textContent = `Найдена новая версия v${found} — нажми «Обновить» внизу экрана.`;
+        } else {
+          stEl.style.color = "#2f8567";
+          stEl.textContent = `У тебя установлена актуальная версия v${APP_VERSION}.`;
+        }
+      });
+      return;
+    }
     if (e.target.closest("#armResetAllBtn")) {
       resetConfirmArmed = true;
       clearTimeout(resetConfirmTimer);
@@ -2419,7 +2461,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.11.0";
+    const APP_VERSION = "0.11.1";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
@@ -2453,12 +2495,14 @@
   async function checkVersionJson() {
     try {
       const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) return null;
       const info = await res.json();
       if (info && info.version && String(info.version) !== APP_VERSION) {
         showUpdateBanner(String(info.version));
+        return String(info.version);
       }
-    } catch {}
+      return null;
+    } catch { return null; }
   }
 
   $("#updateApplyBtn")?.addEventListener("click", applyUpdate);
