@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.14.2", date: "30 дек", note: "Фикс ширины кнопок в блоке «Тексты для закрепления» внутри урока — больше не вылезают за правый край карточки." },
     { ver: "0.14.1", date: "30 дек", note: "Клик по тексту внутри урока теперь открывает нужную страницу чтения, прокручивает к нему и подсвечивает карточку." },
     { ver: "0.14.0", date: "30 дек", note: "Во все уроки N5–N1 добавлена подгрузка полного среза из всех 2 136 дзёё-кандзи (по классам 1–8 KANJIDIC2), распределённых равномерно по урокам." },
     { ver: "0.13.0", date: "30 дек", note: "Во все 74 урока добавлены блоки «Необходимые кандзи урока» (100% покрытие базы) и «Тексты для закрепления» со ссылками на чтение." },
@@ -1141,14 +1142,14 @@
               <h2 style="margin:0;">Тексты для закрепления (${rObjs.length})</h2>
               <button class="btn-subtle" data-open-reading-lvl="${l.level}" style="padding:5px 10px;font-size:12px;">Все тексты ${l.level === "0" ? "Этапа 0" : l.level} →</button>
             </div>
-            <div style="display:grid;gap:8px;">
+            <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;">
               ${rObjs.map((r) => `
-                <button type="button" class="example-line" data-open-reading="${r.id}" style="text-align:left;border:0;border-left:3px solid var(--rose);cursor:pointer;width:100%;font-family:inherit;color:var(--text);">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <strong>${r.title}</strong>
-                    <span style="font-size:11px;color:var(--text-muted);">${state.readingsDone[r.id] ? `${ICO.check} Прочитано` : "Открыть →"}</span>
+                <button type="button" class="example-line" data-open-reading="${r.id}" style="text-align:left;border:0;border-left:3px solid var(--rose);cursor:pointer;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;font-family:inherit;color:var(--text);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;">
+                    <strong style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.title}</strong>
+                    <span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">${state.readingsDone[r.id] ? `${ICO.check} Прочитано` : "Открыть →"}</span>
                   </div>
-                  <div class="jp" style="font-size:13px;color:var(--text-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.plain}</div>
+                  <div class="jp" style="font-size:13px;color:var(--text-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${r.plain}</div>
                 </button>
               `).join("")}
             </div>
@@ -2704,7 +2705,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.14.1";
+    const APP_VERSION = "0.14.2";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
