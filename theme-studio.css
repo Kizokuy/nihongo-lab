@@ -1642,6 +1642,55 @@ body.motion-off .brand-mark::after {
 .xp-list::-webkit-scrollbar-thumb:hover {
   background: var(--rose);
 }
+
+/* v0.11.1: Clean custom scrollbars globally & inside modals + changelog list */
+.modal,
+.changelog-list,
+body {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.modal::-webkit-scrollbar,
+.changelog-list::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.modal::-webkit-scrollbar-track,
+.changelog-list::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.modal::-webkit-scrollbar-thumb,
+.changelog-list::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.modal::-webkit-scrollbar-thumb:hover,
+.changelog-list::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+  background: var(--rose);
+}
+.changelog-list {
+  max-height: 210px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  gap: 8px;
+  padding-right: 6px;
+}
+.changelog-item + .changelog-item {
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.changelog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .xp-row {
   display: flex;
   align-items: center;
