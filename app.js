@@ -278,12 +278,91 @@
     showToast("Весь прогресс и XP сброшены");
   }
 
+  // Stage-based progression system with mandatory advancement criteria
+  const STAGE_RANKS = [
+    { id: "0",  code: "STAGE 0", kanji: "序", title: "Искатель каны",   sub: "Начни с азбук и первых слогов", gate: null },
+    { id: "N5", code: "STAGE 0✓", kanji: "芽", title: "Ученик ростка",  sub: "Stage 0 пройден — путь к N5 открыт", gate: { lessonsLvl: "0", readingsLvl: "0", readingsNeed: 2 } },
+    { id: "N4", code: "N5",      kanji: "歩", title: "Путник Токио",    sub: "N5 поколён — уверенные бытовые диалоги", gate: { lessonsLvl: "N5", kanjiTotal: 20, grammarTotal: 20, readingsLvl: "N5", readingsNeed: 3 } },
+    { id: "N3", code: "N4",      kanji: "響", title: "Голос улиц",      sub: "N4 поколён — живая речь и манга", gate: { lessonsLvl: "N4", kanjiTotal: 60, grammarTotal: 40, readingsTotal: 5 } },
+    { id: "N2", code: "N3",      kanji: "翼", title: "Свободное крыло", sub: "N3 поколён — аниме и сокращения", gate: { lessonsLvl: "N3", kanjiTotal: 120, grammarTotal: 70, readingsTotal: 8 } },
+    { id: "N1", code: "N2",      kanji: "道", title: "Хранитель слов",  sub: "N2 поколён — статьи и новости", gate: { lessonsLvl: "N2", kanjiTotal: 200, grammarTotal: 100, readingsTotal: 12 } },
+    { id: "MAX", code: "N1",     kanji: "極", title: "Мастер японского", sub: "N1 поколён — полная свобода чтения", gate: { lessonsLvl: "N1", grammarTotal: 120, readingsTotal: 15 } }
+  ];
+
+  function evalStageGate(gate) {
+    if (!gate) return { ok: true, items: [] };
+    const items = [];
+    const kanjiDone = Object.values(state.kanjiLearned || {}).filter(Boolean).length;
+    const grammarDone = Object.values(state.grammarDone || {}).filter(Boolean).length;
+    const readingsDoneTotal = Object.values(state.readingsDone || {}).filter(Boolean).length;
+
+    if (gate.lessonsLvl) {
+      const ls = DATA.lessons.filter((l) => l.level === gate.lessonsLvl);
+      const d = ls.filter((l) => state.lessonsDone && state.lessonsDone[l.id]).length;
+      const lbl = gate.lessonsLvl === "0" ? "Уроки Stage 0" : `Уроки ${gate.lessonsLvl}`;
+      items.push({ label: lbl, cur: d, need: ls.length, ok: ls.length > 0 && d >= ls.length, view: "lessons" });
+    }
+    if (gate.kanjiTotal) {
+      items.push({ label: "Выучено кандзи", cur: kanjiDone, need: gate.kanjiTotal, ok: kanjiDone >= gate.kanjiTotal, view: "kanji" });
+    }
+    if (gate.grammarTotal) {
+      items.push({ label: "Правил грамматики", cur: grammarDone, need: gate.grammarTotal, ok: grammarDone >= gate.grammarTotal, view: "grammar" });
+    }
+    if (gate.readingsLvl) {
+      const rs = DATA.readings.filter((r) => r.level === gate.readingsLvl);
+      const d = rs.filter((r) => state.readingsDone && state.readingsDone[r.id]).length;
+      const need = Math.min(gate.readingsNeed || rs.length, rs.length);
+      items.push({ label: gate.readingsLvl === "0" ? "Тексты Stage 0" : `Тексты ${gate.readingsLvl}`, cur: d, need, ok: d >= need, view: "reading" });
+    } else if (gate.readingsTotal) {
+      items.push({ label: "Текстов прочитано", cur: readingsDoneTotal, need: gate.readingsTotal, ok: readingsDoneTotal >= gate.readingsTotal, view: "reading" });
+    }
+    return { ok: items.every((x) => x.ok), items };
+  }
+
+  const SUB_TIERS = [
+    { min: 0,  roman: "I",   name: "Новичок" },
+    { min: 20, roman: "II",  name: "Ученик" },
+    { min: 50, roman: "III", name: "Практик" },
+    { min: 75, roman: "IV",  name: "Знаток" },
+    { min: 100, roman: "V",  name: "Мастер" }
+  ];
+
+  function computeCurrentStage() {
+    let achievedIdx = 0;
+    for (let i = 1; i < STAGE_RANKS.length; i++) {
+      const res = evalStageGate(STAGE_RANKS[i].gate);
+      if (res.ok) achievedIdx = i;
+      else break;
+    }
+    const current = STAGE_RANKS[achievedIdx];
+    const next = STAGE_RANKS[achievedIdx + 1] || null;
+    const nextEval = next ? evalStageGate(next.gate) : { ok: true, items: [] };
+    const totalPct = nextEval.items.length
+      ? Math.round(nextEval.items.reduce((s, i) => s + Math.min(1, i.cur / Math.max(1, i.need)), 0) / nextEval.items.length * 100)
+      : 100;
+    let subIdx = 0;
+    if (!next) {
+      subIdx = 4;
+    } else {
+      for (let i = 0; i < SUB_TIERS.length - 1; i++) {
+        if (totalPct >= SUB_TIERS[i].min) subIdx = i;
+      }
+    }
+    const subTier = SUB_TIERS[subIdx];
+    const targetLvl = next && next.gate && next.gate.lessonsLvl ? next.gate.lessonsLvl : "N1";
+    const targetCode = targetLvl === "0" ? "Stage 0" : targetLvl;
+    const fullRankLabel = next ? `${targetCode} · ${subTier.name}` : "N1 · Мастер";
+    return { current, next, nextEval, achievedIdx, totalPct, subIdx, subTier, targetCode, fullRankLabel };
+  }
+
   function updateRankUI() {
     const exact = getXpEntries().reduce((s, e) => s + e.xp, 0);
     if (state.xp !== exact) state.xp = exact;
-    const { cur } = getRank(state.xp || 0);
+    const st = computeCurrentStage();
     const rt = $("#rankText");
-    if (rt) rt.textContent = `${cur.badge} ${state.xp || 0} XP`;
+    if (rt) rt.textContent = `${st.current.kanji} ${st.targetCode} ${st.subTier.roman} · ${state.xp || 0} XP`;
+    const rb = $("#rankBadge");
+    if (rb) rb.title = `${st.fullRankLabel} (${st.current.title}) · ${state.xp || 0} XP — открыть журнал`;
   }
 
   let xpFilter = "ALL";
@@ -566,12 +645,61 @@
         </div>
       ` : ""}
 
-      <div class="grid-4" style="margin-bottom:22px;">
+      <div class="grid-4" style="margin-bottom:18px;">
         <div class="card stat-card"><strong>${lessonsDone} / ${DATA.lessons.length}</strong><span>Уроков пройдено</span></div>
         <div class="card stat-card"><strong>${kanjiDone} / 2 136</strong><span>Кандзи выучено (дзёё)</span></div>
         <div class="card stat-card"><strong>${readDone} / ${DATA.readings.length}</strong><span>Текстов прочитано</span></div>
         <div class="card stat-card"><strong>${animeDone} / ${ANIME.phrases.length}</strong><span>Аниме-фраз в копилке</span></div>
       </div>
+
+      ${(() => {
+        const st = computeCurrentStage();
+        const cur = st.current;
+        const next = st.next;
+        const items = st.nextEval.items;
+        const doneCount = items.filter((i) => i.ok).length;
+        const totalPct = st.totalPct;
+        return `
+          <div class="card stage-status-card">
+            <div class="stage-status-bg" aria-hidden="true">${cur.kanji}</div>
+            <div class="stage-status-top">
+              <div>
+                <div class="stage-status-kicker">
+                  <span class="lg-badge">${st.fullRankLabel}</span>
+                  <span class="stage-status-label">${cur.title}</span>
+                </div>
+                <div class="stage-status-title">${st.fullRankLabel}</div>
+                <div class="stage-status-sub">${next ? `Выполни условия уровня ${st.targetCode}, чтобы перейти на ${next.id === "MAX" ? "N1 · Мастер" : (next.id === "N5" ? "N5 · Новичок" : next.id + " · Новичок")}` : cur.sub}</div>
+              </div>
+              <div class="stage-status-pct">
+                <strong>${totalPct}%</strong>
+                <span>${next ? `ступень ${st.subTier.roman} / V` : "максимум"}</span>
+              </div>
+            </div>
+            <div class="subtier-pips" aria-label="Подэтапы уровня">
+              ${SUB_TIERS.map((t, idx) => `
+                <div class="subtier-pip ${idx < st.subIdx ? "is-past" : ""} ${idx === st.subIdx ? "is-cur" : ""}">
+                  <span class="subtier-bar"></span>
+                  <span class="subtier-lbl">${t.roman} · ${t.name}</span>
+                </div>
+              `).join("")}
+            </div>
+            ${next ? `
+              <div class="bar-track" style="margin:10px 0 12px;"><div class="bar-fill" style="width:${totalPct}%"></div></div>
+              <div class="stage-criteria-head">Обязательные условия перехода (${doneCount} / ${items.length}):</div>
+              <div class="stage-criteria-grid">
+                ${items.map((it) => `
+                  <button type="button" class="criteria-chip ${it.ok ? "is-ok" : ""}" data-goto="${it.view}">
+                    <span class="criteria-mark">${it.ok ? ICO.check : "○"}</span>
+                    <span class="criteria-label">${it.label}</span>
+                    <strong class="criteria-num">${Math.min(it.cur, it.need)} / ${it.need}</strong>
+                  </button>
+                `).join("")}
+              </div>
+            ` : `<div style="margin-top:10px;font-size:13px;font-weight:600;color:var(--rose);">Все ступени пройдены — поздравляем, ты Мастер японского!</div>`}
+          </div>
+        `;
+      })()}
 
       <div class="page-head">
         <div>
@@ -2255,7 +2383,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "37.0";
+  const APP_VERSION = "38.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
