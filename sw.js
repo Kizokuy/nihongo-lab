@@ -1,4 +1,4 @@
-const APP_VERSION = "0.12.3";
+const APP_VERSION = "0.13.0";
 const CACHE_NAME = `nihongo-lab-${APP_VERSION}`;
 const ASSETS = [
   "./",
@@ -50,6 +50,7 @@ const ASSETS = [
   "./counters-higher.js",
   "./theory-more-v11.js",
   "./lesson-grammar-links.js",
+  "./lesson-kanji-reading-links.js",
   "./anime-data.js",
   "./manga-data.js",
   "./reading-breakdowns.js",
