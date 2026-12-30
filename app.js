@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.12.3", date: "30 дек", note: "Фикс отступов модального окна на iPhone (ниже статус-бара), ровное перекрестие порядка черт кандзи и индикатор загрузки слов из базы." },
     { ver: "0.12.2", date: "30 дек", note: "Верхняя шапка жёстко зафиксирована (position: fixed), чтобы не уезжала при прокрутке на iPhone." },
     { ver: "0.12.1", date: "30 дек", note: "Фикс верхней шапки на iPhone: иконка темы больше не обрезается справа." },
     { ver: "0.12.0", date: "30 дек", note: "Схемы (SVG-диаграммы), мини-тексты, расширенный словарь и интерактивные упражнения с вводом ответа внутри уроков." },
@@ -1297,7 +1298,9 @@
           `).join("")}
         </div>
       ` : ""}
-      <div id="kmExtraWords" style="margin-bottom:14px;"></div>
+      <div id="kmExtraWords" style="margin-bottom:14px;">
+        <div class="km-loader"><span class="km-spinner"></span>Подождите, загружаю слова из базы…</div>
+      </div>
       ${sents.length ? `
         <div style="margin-bottom:16px;">
           <strong style="font-size:13px;">Предложения с этим кандзи:</strong>
@@ -1343,7 +1346,11 @@
 
     fetchKanjiWords(ch).then((words) => {
       const wBox = $("#kmExtraWords");
-      if (!wBox || !words.length) return;
+      if (!wBox) return;
+      if (!words.length) {
+        wBox.innerHTML = "";
+        return;
+      }
       const items = words.map((item) => {
         const v = (item.variants && item.variants[0]) || {};
         const written = v.written || ch;
@@ -2537,7 +2544,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.12.2";
+    const APP_VERSION = "0.12.3";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
