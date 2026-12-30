@@ -1,4 +1,4 @@
-const APP_VERSION = "40.0";
+const APP_VERSION = "41.0";
 const CACHE_NAME = `nihongo-lab-${APP_VERSION}`;
 const ASSETS = [
   "./",
@@ -24,6 +24,7 @@ const ASSETS = [
   "./lessons-expanded.js",
   "./lessons-n4-full.js",
   "./lessons-n4-deep-1.js",
+  "./lessons-n4-deep-2.js",
   "./lessons-n3.js",
   "./lessons-n3-deep.js",
   "./lessons-n2.js",
@@ -48,7 +49,8 @@ const ASSETS = [
   "./anime-data.js",
   "./manga-data.js",
   "./reading-breakdowns.js",
-  "./readings-more-v40.js"
+  "./readings-more-v40.js",
+  "./readings-more-v41.js"
 ];
 
 // Do NOT call skipWaiting() unconditionally — wait for explicit SKIP_WAITING
