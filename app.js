@@ -210,6 +210,14 @@
           Совет: самые живые встроенные голоса есть в <strong>Microsoft Edge</strong> (<em>Keita / Nanami Online Natural</em>) и на <strong>macOS / iOS</strong> (расширенные <em>Otoya / Kyoko</em> в Настройках → Универсальный доступ → Чтение вслух).
         </div>
       ` : `<div class="card" style="box-shadow:none;">Японские голоса не найдены в этом браузере. Попробуй Chrome, Safari или Edge.</div>`}
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--text-muted);">Сброс всех отметок и опыта</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${resetConfirmArmed
+            ? `<button type="button" class="btn-subtle" id="cancelResetBtn">Отмена</button><button type="button" class="btn-primary" style="background:#b84a55;border-color:#b84a55;" id="confirmResetAllBtn">Точно сбросить?</button>`
+            : `<button type="button" class="btn-subtle" id="armResetAllBtn" style="color:#b84a55;border-color:rgba(184,74,85,0.4);">Сбросить прогресс</button>`}
+        </div>
+      </div>
     `);
   }
 
@@ -245,7 +253,34 @@
     showToast(`${sign} XP ${label ? "· " + label : "桜"}`);
   }
 
+  function syncExactXp() {
+    const entries = getXpEntries();
+    const exact = entries.reduce((s, e) => s + e.xp, 0);
+    state.xp = exact;
+    return exact;
+  }
+
+  let resetConfirmArmed = false;
+  let resetConfirmTimer = null;
+
+  function resetAllProgress() {
+    state.xp = 0;
+    state.lessonsDone = {};
+    state.grammarDone = {};
+    state.kanjiLearned = {};
+    state.readingsDone = {};
+    state.animeLearned = {};
+    state.vocabKnown = {};
+    resetConfirmArmed = false;
+    clearTimeout(resetConfirmTimer);
+    save();
+    render();
+    showToast("Весь прогресс и XP сброшены");
+  }
+
   function updateRankUI() {
+    const exact = getXpEntries().reduce((s, e) => s + e.xp, 0);
+    if (state.xp !== exact) state.xp = exact;
     const { cur } = getRank(state.xp || 0);
     const rt = $("#rankText");
     if (rt) rt.textContent = `${cur.badge} ${state.xp || 0} XP`;
@@ -359,6 +394,13 @@
           </div>
         `).join("") : `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:13px;">Пока нет отмеченных пунктов в этой категории</div>`}
       </div>
+      ${entries.length || (state.xp || 0) > 0 ? `
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+          ${resetConfirmArmed
+            ? `<button type="button" class="btn-subtle" id="cancelResetBtn">Отмена</button><button type="button" class="btn-primary" style="background:#b84a55;border-color:#b84a55;" id="confirmResetAllBtn">Точно сбросить всё</button>`
+            : `<button type="button" class="btn-subtle" id="armResetAllBtn" style="color:#b84a55;border-color:rgba(184,74,85,0.4);">Сбросить весь прогресс</button>`}
+        </div>
+      ` : ""}
     `);
   }
 
@@ -1999,6 +2041,24 @@
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalBackdrop").addEventListener("click", (e) => { if (e.target.id === "modalBackdrop") closeModal(); });
   $("#modalBody").addEventListener("click", (e) => {
+    if (e.target.closest("#armResetAllBtn")) {
+      resetConfirmArmed = true;
+      clearTimeout(resetConfirmTimer);
+      resetConfirmTimer = setTimeout(() => { resetConfirmArmed = false; }, 10000);
+      if ($("#audioEnabledCheck")) openVoiceModal(); else openXpModal();
+      return;
+    }
+    if (e.target.closest("#cancelResetBtn")) {
+      resetConfirmArmed = false;
+      clearTimeout(resetConfirmTimer);
+      if ($("#audioEnabledCheck")) openVoiceModal(); else openXpModal();
+      return;
+    }
+    if (e.target.closest("#confirmResetAllBtn")) {
+      resetAllProgress();
+      closeModal();
+      return;
+    }
     const xf = e.target.closest("[data-xp-filter]");
     if (xf) {
       xpFilter = xf.dataset.xpFilter;
@@ -2181,6 +2241,8 @@
 
   // Boot
   applyTheme();
+  syncExactXp();
+  save();
   updateRankUI();
   if (!applyHash()) {
     if (state.view === "grammar-page") {
@@ -2193,7 +2255,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "36.0";
+  const APP_VERSION = "37.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
