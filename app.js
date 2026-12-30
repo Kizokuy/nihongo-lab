@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.13.0", date: "30 дек", note: "Во все 74 урока добавлены блоки «Необходимые кандзи урока» (100% покрытие базы) и «Тексты для закрепления» со ссылками на чтение." },
     { ver: "0.12.3", date: "30 дек", note: "Фикс отступов модального окна на iPhone (ниже статус-бара), ровное перекрестие порядка черт кандзи и индикатор загрузки слов из базы." },
     { ver: "0.12.2", date: "30 дек", note: "Верхняя шапка жёстко зафиксирована (position: fixed), чтобы не уезжала при прокрутке на iPhone." },
     { ver: "0.12.1", date: "30 дек", note: "Фикс верхней шапки на iPhone: иконка темы больше не обрезается справа." },
@@ -1097,6 +1098,49 @@
           `).join("")}
         </div>
       ` : ""}
+
+      ${(() => {
+        const kChars = (window.NIHONGO_LESSON_KANJI && window.NIHONGO_LESSON_KANJI[l.id]) || [];
+        const rIds = (window.NIHONGO_LESSON_READINGS && window.NIHONGO_LESSON_READINGS[l.id]) || [];
+        const kObjs = kChars.map((ch) => DATA.kanji.find((x) => x.c === ch)).filter(Boolean);
+        const rObjs = rIds.map((rid) => DATA.readings.find((x) => x.id === rid)).filter(Boolean);
+        const kHtml = kObjs.length ? `
+          <div class="card lesson-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <h2 style="margin:0;">Необходимые кандзи урока (${kObjs.length})</h2>
+              <span class="pill pill-${l.level === "0" ? "n5" : l.level.toLowerCase()}">${l.level === "0" ? "Этап 0" : l.level}</span>
+            </div>
+            <div class="kanji-grid" style="grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;">
+              ${kObjs.map((k) => `
+                <div class="kanji-tile ${state.kanjiLearned[k.c] ? "learned" : ""}" data-kanji="${k.c}" style="padding:10px 6px;">
+                  <div class="kanji-glyph" style="font-size:28px;">${k.c}</div>
+                  <div class="kanji-mean" style="font-size:10.5px;">${k.m}</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : "";
+        const rHtml = rObjs.length ? `
+          <div class="card lesson-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <h2 style="margin:0;">Тексты для закрепления (${rObjs.length})</h2>
+              <button class="btn-subtle" data-open-reading-lvl="${l.level}" style="padding:5px 10px;font-size:12px;">Все тексты ${l.level === "0" ? "Этапа 0" : l.level} →</button>
+            </div>
+            <div style="display:grid;gap:8px;">
+              ${rObjs.map((r) => `
+                <button type="button" class="example-line" data-open-reading-lvl="${r.level}" style="text-align:left;border:0;border-left:3px solid var(--rose);cursor:pointer;width:100%;font-family:inherit;color:var(--text);">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong>${r.title}</strong>
+                    <span style="font-size:11px;color:var(--text-muted);">${state.readingsDone[r.id] ? `${ICO.check} Прочитано` : "Открыть →"}</span>
+                  </div>
+                  <div class="jp" style="font-size:13px;color:var(--text-muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.plain}</div>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        ` : "";
+        return kHtml + rHtml;
+      })()}
 
       ${(() => {
         const links = (window.NIHONGO_LESSON_GRAMMAR && window.NIHONGO_LESSON_GRAMMAR[l.id]) || [];
@@ -2519,6 +2563,21 @@
       openCounterModal(oc.dataset.openCounter);
       return;
     }
+    const orl = e.target.closest("[data-open-reading-lvl]");
+    if (orl) {
+      e.preventDefault();
+      state.readingFilter = orl.dataset.openReadingLvl || "ALL";
+      readingPage = 1;
+      save();
+      setView("reading");
+      return;
+    }
+    const okj = e.target.closest("[data-kanji]");
+    if (okj && state.view === "lesson") {
+      e.preventDefault();
+      openKanjiModal(okj.dataset.kanji);
+      return;
+    }
     const ol = e.target.closest("[data-open-lesson]");
     if (ol) {
       e.preventDefault();
@@ -2544,7 +2603,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.12.3";
+    const APP_VERSION = "0.13.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
