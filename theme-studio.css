@@ -754,6 +754,12 @@ body {
 .grammar-formula { font-size: 13px; background: var(--surface-alt); padding: 6px 11px; border-radius: 8px; display: inline-block; margin: 8px 0; }
 .example-line { border-left: 2.5px solid var(--rose); padding: 8px 12px; margin-top: 8px; background: var(--surface-alt); border-radius: 0 9px 9px 0; font-size: 14px; }
 .reading-text { font-family: var(--font-serif); font-size: 19.5px; line-height: 2.25; background: var(--surface-alt); border-left: 3px solid var(--rose); padding: 18px 20px; border-radius: 0 12px 12px 0; margin: 14px 0; }
+.reading-text p { margin: 0 0 12px; }
+.reading-text p:last-child { margin-bottom: 0; }
+[data-embedded-reading] .reading-text { font-size: 17.5px; line-height: 2.15; padding: 14px 16px; background: var(--surface-solid); }
+@media (max-width: 640px) {
+  [data-embedded-reading] .reading-text { font-size: 16.5px; padding: 12px 14px; }
+}
 .reading-text.no-furigana rt { display: none; }
 ruby rt { font-family: "Noto Sans JP", sans-serif; font-size: 0.52em; color: var(--text-muted); font-weight: 400; }
 .breakdown-list { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
