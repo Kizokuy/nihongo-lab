@@ -251,6 +251,117 @@
     if (rt) rt.textContent = `${cur.badge} ${state.xp || 0} XP`;
   }
 
+  let xpFilter = "ALL";
+  function getXpEntries() {
+    const entries = [];
+    Object.keys(state.lessonsDone || {}).forEach((id) => {
+      if (!state.lessonsDone[id]) return;
+      const l = DATA.lessons.find((x) => x.id === id);
+      entries.push({ kind: "lesson", cat: "Уроки", id, title: l ? l.title : id, xp: 30 });
+    });
+    Object.keys(state.grammarDone || {}).forEach((id) => {
+      if (!state.grammarDone[id]) return;
+      const g = GRAMMAR_DB.find((x) => x.id === id);
+      entries.push({ kind: "grammar", cat: "Грамматика", id, title: g ? `${g.pattern} — ${g.title}` : id, xp: 15 });
+    });
+    Object.keys(state.readingsDone || {}).forEach((id) => {
+      if (!state.readingsDone[id]) return;
+      const r = DATA.readings.find((x) => x.id === id);
+      const ep = (MANGA.episodes || []).find((x) => x.id === id);
+      entries.push({ kind: "reading", cat: "Чтение", id, title: r ? r.title : (ep ? ep.title : id), xp: 15 });
+    });
+    Object.keys(state.kanjiLearned || {}).forEach((ch) => {
+      if (!state.kanjiLearned[ch]) return;
+      const k = DATA.kanji.find((x) => x.c === ch);
+      entries.push({ kind: "kanji", cat: "Кандзи", id: ch, title: k ? `${ch} — ${k.m}` : ch, xp: 10 });
+    });
+    Object.keys(state.animeLearned || {}).forEach((id) => {
+      if (!state.animeLearned[id]) return;
+      const p = (ANIME.phrases || []).find((x) => x.id === id);
+      entries.push({ kind: "anime", cat: "Аниме", id, title: p ? `${p.jp} — ${p.meaning}` : id, xp: 10 });
+    });
+    Object.keys(state.vocabKnown || {}).forEach((id) => {
+      if (!state.vocabKnown[id]) return;
+      const v = (DATA.vocab || []).find((x) => (x.id || x.jp) === id);
+      entries.push({ kind: "vocab", cat: "Слова", id, title: v ? `${v.jp} — ${v.ru}` : id, xp: 5 });
+    });
+    return entries;
+  }
+
+  function removeXpEntry(kind, id) {
+    let label = "";
+    let delta = 0;
+    if (kind === "lesson" && state.lessonsDone[id]) { state.lessonsDone[id] = false; delta = -30; label = "Урок снят"; }
+    else if (kind === "grammar" && state.grammarDone && state.grammarDone[id]) { state.grammarDone[id] = false; delta = -15; label = "Грамматика снята"; }
+    else if (kind === "reading" && state.readingsDone[id]) { state.readingsDone[id] = false; delta = -15; label = "Чтение снято"; }
+    else if (kind === "kanji" && state.kanjiLearned[id]) { state.kanjiLearned[id] = false; delta = -10; label = "Кандзи снят"; }
+    else if (kind === "anime" && state.animeLearned[id]) { state.animeLearned[id] = false; delta = -10; label = "Аниме-фраза снята"; }
+    else if (kind === "vocab" && state.vocabKnown[id]) { state.vocabKnown[id] = false; delta = -5; label = "Слово снято"; }
+    if (delta) addXp(delta, label);
+    render();
+    openXpModal();
+  }
+
+  function openXpModal() {
+    const entries = getXpEntries();
+    const sumFromItems = entries.reduce((s, e) => s + e.xp, 0);
+    const { cur, next, pct } = getRank(state.xp || 0);
+    const cats = ["ALL", "Уроки", "Грамматика", "Кандзи", "Чтение", "Аниме", "Слова"];
+    const shown = entries.filter((e) => xpFilter === "ALL" || e.cat === xpFilter);
+    const byCat = {};
+    entries.forEach((e) => { byCat[e.cat] = (byCat[e.cat] || 0) + e.xp; });
+    const hasDiff = sumFromItems !== (state.xp || 0);
+
+    openModal(`
+      <h2 style="margin:0 0 6px;font-family:var(--font-serif);">Журнал опыта (XP)</h2>
+      <p style="margin:0 0 12px;font-size:13px;color:var(--text-muted);">
+        Убрав любую строку здесь, ты сразу снимешь очки <strong>и</strong> галочку в нужном разделе.
+      </p>
+      <div class="xp-summary-card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:20px;">${cur.badge} ${state.xp || 0} XP</strong>
+            <span style="font-size:12.5px;color:var(--text-muted);margin-left:6px;">${cur.title || cur.name || ""}</span>
+          </div>
+          ${next ? `<span style="font-size:12px;color:var(--text-muted);">До следующего: ${Math.max(0, next.min - (state.xp || 0))} XP</span>` : `<span class="pill">Макс. ранг</span>`}
+        </div>
+        <div class="bar-track" style="margin:8px 0 6px;"><div class="bar-fill" style="width:${pct}%;"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text-muted);">
+          <span>По отмеченным пунктам: ${sumFromItems} XP (${entries.length} шт.)</span>
+          ${hasDiff ? `<button type="button" class="btn-subtle" id="recalcXpBtn" style="padding:3px 9px;font-size:11.5px;">Синхронизировать XP</button>` : ""}
+        </div>
+      </div>
+
+      <div class="xp-cat-grid">
+        ${["Уроки","Грамматика","Кандзи","Чтение","Аниме","Слова"].map((c) => `
+          <div class="xp-cat-pill">
+            <span>${c}</span>
+            <strong>${byCat[c] || 0} XP</strong>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="chips" style="margin:10px 0 10px;">
+        ${cats.map((c) => `<button type="button" class="chip ${xpFilter === c ? "active" : ""}" data-xp-filter="${c}">${c === "ALL" ? "Все" : c}</button>`).join("")}
+      </div>
+
+      <div class="xp-list">
+        ${shown.length ? shown.map((e) => `
+          <div class="xp-row">
+            <div class="xp-row-main">
+              <span class="xp-row-cat">${e.cat}</span>
+              <span class="xp-row-title">${e.title}</span>
+            </div>
+            <div class="xp-row-right">
+              <span class="xp-row-val">+${e.xp} XP</span>
+              <button type="button" class="xp-row-del" data-xp-del-kind="${e.kind}" data-xp-del-id="${e.id}" title="Убрать очки и снять отметку">×</button>
+            </div>
+          </div>
+        `).join("") : `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:13px;">Пока нет отмеченных пунктов в этой категории</div>`}
+      </div>
+    `);
+  }
+
   // Theme
   function applyTheme() {
     document.body.classList.toggle("dark", state.theme === "dark");
@@ -1888,6 +1999,25 @@
   $("#modalClose").addEventListener("click", closeModal);
   $("#modalBackdrop").addEventListener("click", (e) => { if (e.target.id === "modalBackdrop") closeModal(); });
   $("#modalBody").addEventListener("click", (e) => {
+    const xf = e.target.closest("[data-xp-filter]");
+    if (xf) {
+      xpFilter = xf.dataset.xpFilter;
+      openXpModal();
+      return;
+    }
+    const xd = e.target.closest("[data-xp-del-kind]");
+    if (xd) {
+      removeXpEntry(xd.dataset.xpDelKind, xd.dataset.xpDelId);
+      return;
+    }
+    if (e.target.closest("#recalcXpBtn")) {
+      const exact = getXpEntries().reduce((s, item) => s + item.xp, 0);
+      state.xp = exact;
+      save();
+      showToast(`XP синхронизирован: ${exact} XP`);
+      openXpModal();
+      return;
+    }
     const ac = e.target.closest("[data-set-accent]");
     if (ac) {
       state.accent = ac.dataset.setAccent;
@@ -1998,6 +2128,7 @@
   // Shell listeners
   $$(".nav-btn, .tab-btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   $("#brandHome")?.addEventListener("click", () => setView("dashboard"));
+  $("#rankBadge")?.addEventListener("click", () => { xpFilter = "ALL"; openXpModal(); });
   $("#themeToggle").addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); save(); });
   $("#furiganaToggleBtn")?.addEventListener("click", () => {
     state.showFurigana = !state.showFurigana;
@@ -2062,7 +2193,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "35.0";
+  const APP_VERSION = "36.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
