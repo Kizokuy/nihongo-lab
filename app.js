@@ -239,9 +239,10 @@
 
   function addXp(amount, label = "") {
     if (!amount) return;
-    state.xp = (state.xp || 0) + amount;
+    state.xp = Math.max(0, (state.xp || 0) + amount);
     save();
-    showToast(`+${amount} XP ${label ? "· " + label : "桜"}`);
+    const sign = amount > 0 ? `+${amount}` : `${amount}`;
+    showToast(`${sign} XP ${label ? "· " + label : "桜"}`);
   }
 
   function updateRankUI() {
@@ -551,6 +552,7 @@
                   <span class="lg-count">${done} / ${items.length} <small>· ${pct}%</small></span>
                   <span class="lesson-group-bar"><span style="width:${pct}%"></span></span>
                 </span>
+                <span class="lg-mark-lvl ${done === items.length && items.length > 0 ? "is-done" : ""}" role="button" tabindex="0" data-mark-level="${m.lvl}" title="${done === items.length && items.length > 0 ? "Снять отметку со всего уровня" : "Отметить весь уровень пройденным"}">${done === items.length && items.length > 0 ? "Снять всё" : "Отметить уровень"}</span>
                 <span class="lg-chev-wrap">${ICO.chevron}</span>
               </span>
             </button>
@@ -558,9 +560,10 @@
               <div class="lesson-group-inner">
                 ${items.map((l) => {
                   const hasDetail = !!(window.NIHONGO_LESSONS_DETAIL && window.NIHONGO_LESSONS_DETAIL[l.id]);
+                  const isRowDone = !!state.lessonsDone[l.id];
                   return `
-                    <div class="lesson-row">
-                      <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${state.lessonsDone[l.id] ? "checked" : ""} />
+                    <div class="lesson-row ${isRowDone ? "is-done" : ""}">
+                      <input type="checkbox" class="lesson-check" data-lesson="${l.id}" ${isRowDone ? "checked" : ""} />
                       <div class="lesson-body" ${hasDetail ? `data-open-lesson="${l.id}" style="cursor:pointer;"` : ""}>
                         <div class="lesson-title">${l.title}</div>
                         <div class="lesson-desc">${l.desc}</div>
@@ -1686,8 +1689,29 @@
     }));
     $("#nextQuiz")?.addEventListener("click", () => { pickQuizItem(); render(); });
 
+    // Mark/unmark entire lesson level from the card header
+    $$("[data-mark-level]").forEach((el) => el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const lvl = el.dataset.markLevel;
+      const items = DATA.lessons.filter((l) => l.level === lvl);
+      if (!items.length) return;
+      const allDone = items.every((l) => !!state.lessonsDone[l.id]);
+      let delta = 0;
+      items.forEach((l) => {
+        const was = !!state.lessonsDone[l.id];
+        const next = !allDone;
+        state.lessonsDone[l.id] = next;
+        if (next && !was) delta += 30;
+        if (!next && was) delta -= 30;
+      });
+      if (delta !== 0) addXp(delta, allDone ? `Уровень ${lvl} снят` : `Уровень ${lvl} пройден`);
+      else save();
+      render();
+    }));
     // Lessons list (smooth CSS accordion toggle without full re-render flicker)
-    $$("[data-toggle-lgroup]").forEach((btn) => btn.addEventListener("click", () => {
+    $$("[data-toggle-lgroup]").forEach((btn) => btn.addEventListener("click", (e) => {
+      if (e.target.closest("[data-mark-level]")) return;
       const lvl = btn.dataset.toggleLgroup;
       if (!state.lessonsCollapsed) state.lessonsCollapsed = {};
       const nextCollapsed = !(state.lessonsCollapsed[lvl] !== false);
@@ -1721,6 +1745,7 @@
       const was = !!state.lessonsDone[cb.dataset.lesson];
       state.lessonsDone[cb.dataset.lesson] = cb.checked;
       if (cb.checked && !was) addXp(30, "Урок пройден");
+      else if (!cb.checked && was) addXp(-30, "Урок снят");
       else save();
       render();
     }));
@@ -1759,9 +1784,11 @@
     }));
     $("#toggleLessonDonePage")?.addEventListener("click", (e) => {
       const lid = e.currentTarget.dataset.lid;
-      const nextVal = !state.lessonsDone[lid];
+      const was = !!state.lessonsDone[lid];
+      const nextVal = !was;
       state.lessonsDone[lid] = nextVal;
-      if (nextVal) addXp(30, "Урок завершён!");
+      if (nextVal && !was) addXp(30, "Урок завершён!");
+      else if (!nextVal && was) addXp(-30, "Урок снят");
       else save();
       render();
     });
@@ -1787,9 +1814,12 @@
     $("#toggleGrammarDone")?.addEventListener("click", (e) => {
       const gid = e.currentTarget.dataset.gid;
       if (!state.grammarDone) state.grammarDone = {};
-      const nextVal = !state.grammarDone[gid];
+      const was = !!state.grammarDone[gid];
+      const nextVal = !was;
       state.grammarDone[gid] = nextVal;
-      if (nextVal) addXp(15, "Грамматика"); else save();
+      if (nextVal && !was) addXp(15, "Грамматика");
+      else if (!nextVal && was) addXp(-15, "Грамматика снята");
+      else save();
       render();
     });
 
@@ -1798,9 +1828,11 @@
     $("#toggleFurigana")?.addEventListener("click", () => { state.showFurigana = !state.showFurigana; applyTheme(); save(); });
     $$("[data-rdone]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.rdone;
-      const nextVal = !state.readingsDone[id];
+      const was = !!state.readingsDone[id];
+      const nextVal = !was;
       state.readingsDone[id] = nextVal;
-      if (nextVal) addXp(15, "Чтение");
+      if (nextVal && !was) addXp(15, "Чтение");
+      else if (!nextVal && was) addXp(-15, "Чтение снято");
       else save();
       render();
     }));
@@ -1810,9 +1842,11 @@
     $$("[data-acat]").forEach((b) => b.addEventListener("click", () => { state.animeFilter = b.dataset.acat; save(); render(); }));
     $$("[data-adone]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.adone;
-      const nextVal = !state.animeLearned[id];
+      const was = !!state.animeLearned[id];
+      const nextVal = !was;
       state.animeLearned[id] = nextVal;
-      if (nextVal) addXp(10, "Аниме-фраза");
+      if (nextVal && !was) addXp(10, "Аниме-фраза");
+      else if (!nextVal && was) addXp(-10, "Аниме-фраза снята");
       else save();
       render();
     }));
@@ -1898,9 +1932,11 @@
     const tg = e.target.closest("#toggleKanjiLearned");
     if (tg) {
       const ch = tg.dataset.ch;
-      const nextVal = !state.kanjiLearned[ch];
+      const was = !!state.kanjiLearned[ch];
+      const nextVal = !was;
       state.kanjiLearned[ch] = nextVal;
-      if (nextVal) addXp(10, "Кандзи");
+      if (nextVal && !was) addXp(10, "Кандзи");
+      else if (!nextVal && was) addXp(-10, "Кандзи снят");
       else save();
       openKanjiModal(ch);
       if (state.view === "kanji") render();
@@ -2026,7 +2062,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-  const APP_VERSION = "34.0";
+  const APP_VERSION = "35.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
