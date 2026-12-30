@@ -1468,17 +1468,24 @@
     `;
   }
 
-  // Reading
+  // Reading (with pagination: 8 texts per page)
+  let readingPage = 1;
+  const READING_PAGE_SIZE = 8;
+
   function renderReading() {
     const levels = ["ALL", "0", "N5", "N4", "N3", "N2", "N1"];
     const items = DATA.readings.filter((r) => state.readingFilter === "ALL" || r.level === state.readingFilter);
+    const totalPages = Math.max(1, Math.ceil(items.length / READING_PAGE_SIZE));
+    if (readingPage > totalPages) readingPage = totalPages;
+    if (readingPage < 1) readingPage = 1;
+    const slice = items.slice((readingPage - 1) * READING_PAGE_SIZE, readingPage * READING_PAGE_SIZE);
     return `
       <div class="page-head">
-        <div><h1>Тексты и чтение</h1><p>${DATA.readings.length} градуированных текстов от каны до N1</p></div>
+        <div><h1>Тексты и чтение</h1><p>${DATA.readings.length} градуированных текстов от каны до N1 · показано ${slice.length} из ${items.length}</p></div>
         <button class="btn-subtle" id="toggleFurigana">${state.showFurigana ? "Скрыть фуригану" : "Показать фуригану"}</button>
       </div>
       <div class="chips">${levels.map((lv) => `<button class="chip ${state.readingFilter === lv ? "active" : ""}" data-rlvl="${lv}">${lv === "ALL" ? "Все тексты" : (lv === "0" ? "Этап 0 (Кана)" : lv)}</button>`).join("")}</div>
-      ${items.map((r) => {
+      ${slice.map((r) => {
         const done = !!state.readingsDone[r.id];
         return `
           <div class="card" style="margin-bottom:16px;">
@@ -1563,6 +1570,13 @@
           </div>
         `;
       }).join("")}
+      ${totalPages > 1 ? `
+        <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;">
+          <button class="btn-subtle" id="readingPrev" ${readingPage <= 1 ? "disabled" : ""}>← Назад</button>
+          <span class="pill">Стр. ${readingPage} / ${totalPages}</span>
+          <button class="btn-subtle" id="readingNext" ${readingPage >= totalPages ? "disabled" : ""}>Вперёд →</button>
+        </div>
+      ` : ""}
     `;
   }
 
@@ -1768,8 +1782,9 @@
         </div>
       </div>
       <div class="chips">
-        <button class="chip ${theoryTab === "forms" ? "active" : ""}" data-ttab="forms">Все формы глаголов (12)</button>
+        <button class="chip ${theoryTab === "forms" ? "active" : ""}" data-ttab="forms">Формы глаголов (${THEORY.allVerbForms.length})</button>
         <button class="chip ${theoryTab === "adj" ? "active" : ""}" data-ttab="adj">Прилагательные (い / な)</button>
+        <button class="chip ${theoryTab === "particles" ? "active" : ""}" data-ttab="particles">Частицы (${(THEORY.particles || []).length})</button>
         <button class="chip ${theoryTab === "counters" ? "active" : ""}" data-ttab="counters">Счётные суффиксы (${THEORY.counters.length})</button>
       </div>
 
@@ -1828,9 +1843,27 @@
         </div>
       ` : ""}
 
+      ${theoryTab === "particles" ? `
+        <div class="card" style="padding:0;overflow-x:auto;">
+          <table class="manga-table">
+            <thead><tr><th>Частица</th><th>Роль</th><th>Пример</th><th>Важная ловушка</th></tr></thead>
+            <tbody>
+              ${(THEORY.particles || []).map((pt) => `
+                <tr>
+                  <td class="jp" style="font-weight:700;color:var(--rose);white-space:nowrap;">${pt.p}</td>
+                  <td>${pt.role}</td>
+                  <td class="jp">${pt.ex}</td>
+                  <td style="font-size:12.5px;color:var(--text-muted);">${pt.trap}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : ""}
+
       ${theoryTab === "counters" ? `
         <div class="chips">
-          ${["ALL", "N5", "N4", "N3"].map((lv) => `<button class="chip ${counterLvl === lv ? "active" : ""}" data-clvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}
+          ${["ALL", "N5", "N4", "N3", "N2"].map((lv) => `<button class="chip ${counterLvl === lv ? "active" : ""}" data-clvl="${lv}">${lv === "ALL" ? "Все уровни" : lv}</button>`).join("")}
         </div>
         <div class="grammar-grid-compact">
           ${cItems.map((c) => `
@@ -2106,7 +2139,9 @@
     });
 
     // Reading
-    $$("[data-rlvl]").forEach((b) => b.addEventListener("click", () => { state.readingFilter = b.dataset.rlvl; save(); render(); }));
+    $$("[data-rlvl]").forEach((b) => b.addEventListener("click", () => { state.readingFilter = b.dataset.rlvl; readingPage = 1; save(); render(); }));
+    $("#readingPrev")?.addEventListener("click", () => { readingPage -= 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    $("#readingNext")?.addEventListener("click", () => { readingPage += 1; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     $("#toggleFurigana")?.addEventListener("click", () => { state.showFurigana = !state.showFurigana; applyTheme(); save(); });
     $$("[data-rdone]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.rdone;
@@ -2384,7 +2419,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.10.1";
+    const APP_VERSION = "0.11.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
