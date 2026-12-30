@@ -1617,11 +1617,30 @@ body.motion-off .brand-mark::after {
   font-size: 12px;
 }
 .xp-list {
-  max-height: 290px;
+  max-height: 230px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: grid;
   gap: 6px;
-  padding-right: 2px;
+  padding: 6px 6px 6px 2px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.xp-list::-webkit-scrollbar {
+  width: 6px;
+}
+.xp-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.xp-list::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.xp-list::-webkit-scrollbar-thumb:hover {
+  background: var(--rose);
 }
 .xp-row {
   display: flex;
