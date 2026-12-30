@@ -999,10 +999,69 @@ body.no-furigana ruby:focus-within rt,
   --lvl-color: var(--rose);
   --lvl-soft: var(--rose-soft);
   padding: 0;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
   overflow: hidden;
-  border-left: 3.5px solid var(--lvl-color);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--lvl-color);
+  box-shadow: 0 6px 18px rgba(18, 20, 30, 0.08);
   transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.lesson-group-card.is-complete {
+  --lvl-color: #2f8567;
+  --lvl-soft: rgba(47, 133, 103, 0.15);
+  border-color: rgba(47, 133, 103, 0.42);
+  border-left-color: #2f8567;
+  box-shadow: 0 8px 22px rgba(47, 133, 103, 0.16);
+}
+body.dark .lesson-group-card.is-complete {
+  --lvl-color: #5ac49e;
+  --lvl-soft: rgba(90, 196, 158, 0.17);
+  border-color: rgba(90, 196, 158, 0.42);
+  border-left-color: #5ac49e;
+  box-shadow: 0 8px 24px rgba(10, 42, 32, 0.45);
+}
+.lesson-group-card.is-complete .lesson-group-head {
+  background: linear-gradient(95deg, var(--lvl-soft), var(--surface-alt) 78%);
+}
+.lesson-row.is-done {
+  background: rgba(47, 133, 103, 0.05);
+}
+.lesson-row.is-done .lesson-title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(47, 133, 103, 0.5);
+}
+.lg-mark-lvl {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--lvl-color);
+  background: var(--surface-solid);
+  border: 1px solid var(--lvl-color);
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0.92;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.lg-mark-lvl:hover {
+  background: var(--lvl-color);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.lg-mark-lvl.is-done {
+  color: var(--text-muted);
+  border-color: var(--border-strong);
+}
+.lg-mark-lvl.is-done:hover {
+  background: var(--lvl-color);
+  color: #fff;
+  border-color: var(--lvl-color);
+}
+@media (max-width: 640px) {
+  .lg-mark-lvl { padding: 4px 8px; font-size: 10.5px; }
 }
 .lesson-group-card.stage-lvl-0  { --lvl-color: #6b7280; --lvl-soft: rgba(107, 114, 128, 0.13); }
 .lesson-group-card.stage-lvl-n5 { --lvl-color: #4f7d6e; --lvl-soft: rgba(79, 125, 110, 0.14); }
