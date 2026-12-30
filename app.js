@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.12.0", date: "30 дек", note: "Схемы (SVG-диаграммы), мини-тексты, расширенный словарь и интерактивные упражнения с вводом ответа внутри уроков." },
     { ver: "0.11.1", date: "30 дек", note: "Единый статус ступеней без дублей (убран старый «Путник» и римские цифры), ручная проверка обновлений, история версий и тонкие скроллбары." },
     { ver: "0.11.0", date: "30 дек", note: "Пагинация в «Чтении» (по 8 текстов), +6 форм глаголов (18), +10 счётных суффиксов (30) и новая вкладка «Частицы»." },
     { ver: "0.10.1", date: "30 дек", note: "Одна умная кнопка «Развернуть все / Свернуть все» в разделе «Уроки»." },
@@ -982,6 +983,13 @@
         </div>
       ` : ""}
 
+      ${d.scheme ? `
+        <div class="card lesson-section lesson-scheme-card">
+          <h2 style="margin-top:0;">${d.scheme.title}</h2>
+          <div class="lesson-scheme-wrap">${d.scheme.svg}</div>
+        </div>
+      ` : ""}
+
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card lesson-section">
           <h2>Теория</h2>
@@ -1027,6 +1035,46 @@
             <button class="btn-subtle" id="clearBuilder">Сбросить</button>
             ${builderResult ? `<span class="pill ${builderResult.startsWith("✓") ? "pill-n5" : "pill-n1"}">${builderResult}</span>` : ""}
           </div>
+        </div>
+      ` : ""}
+
+      ${d.miniStory ? `
+        <div class="card lesson-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h2 style="margin:0;">${d.miniStory.title}</h2>
+            <span class="pill pill-n5">Мини-текст</span>
+          </div>
+          <div class="reading-text" style="margin:8px 0 10px;">${d.miniStory.jp}</div>
+          <details class="reveal-box reveal-translation">
+            <summary class="reveal-summary">
+              <span class="reveal-label">${ICO.translate} Перевод и фокус</span>
+              ${ICO.chevron}
+            </summary>
+            <div class="reveal-body">
+              <div style="color:var(--text);font-weight:600;margin-bottom:4px;">${d.miniStory.ru}</div>
+              <div style="font-size:12.5px;">${d.miniStory.focus}</div>
+            </div>
+          </details>
+        </div>
+      ` : ""}
+
+      ${d.drills && d.drills.length ? `
+        <div class="card lesson-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <h2 style="margin:0;">Практика: впиши ответ</h2>
+            <span class="pill pill-n4">Закрепление</span>
+          </div>
+          ${d.drills.map((dr, di) => `
+            <div class="drill-row" data-drill="${di}">
+              <div class="drill-q">${di + 1}. ${dr.q}</div>
+              <div class="drill-controls">
+                <input type="text" class="drill-input jp" placeholder="Введи ответ…" data-drill-input="${di}" />
+                <button type="button" class="btn-primary" style="padding:7px 14px;font-size:13px;" data-drill-check="${di}" data-drill-ans="${dr.ans}">Проверить</button>
+                <span class="drill-hint" data-drill-hint="${di}">Подсказка: ${dr.hint}</span>
+              </div>
+              <div class="drill-feedback" data-drill-fb="${di}"></div>
+            </div>
+          `).join("")}
         </div>
       ` : ""}
 
@@ -1436,6 +1484,13 @@
           </div>
         `).join("")}
       </div>
+
+      ${d.scheme ? `
+        <div class="card lesson-section lesson-scheme-card">
+          <h2 style="margin-top:0;">${d.scheme.title}</h2>
+          <div class="lesson-scheme-wrap">${d.scheme.svg}</div>
+        </div>
+      ` : ""}
 
       <div class="grid-2" style="margin-bottom:16px;">
         <div class="card">
@@ -2109,6 +2164,25 @@
       }
       render();
     });
+    $$("[data-drill-check]").forEach((btn) => btn.addEventListener("click", () => {
+      const di = btn.dataset.drillCheck;
+      const ans = (btn.dataset.drillAns || "").trim();
+      const inp = $(`[data-drill-input="${di}"]`);
+      const fb = $(`[data-drill-fb="${di}"]`);
+      if (!inp || !fb) return;
+      const val = inp.value.trim();
+      if (!val) { fb.textContent = "Сначала впиши ответ"; fb.className = "drill-feedback is-warn"; return; }
+      if (val === ans) {
+        fb.textContent = "Верно! Отличная работа";
+        fb.className = "drill-feedback is-ok";
+        btn.disabled = true;
+        inp.disabled = true;
+        showToast("Верно! Отлично закрепил");
+      } else {
+        fb.textContent = `Почти! Правильно: ${ans}`;
+        fb.className = "drill-feedback is-wrong";
+      }
+    }));
     $$("[data-lq-ans]").forEach((btn) => btn.addEventListener("click", () => {
       const [, oi, ans] = btn.dataset.lqAns.split(":");
       const wrap = btn.closest("[data-lquiz]");
@@ -2461,7 +2535,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.11.1";
+    const APP_VERSION = "0.12.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
