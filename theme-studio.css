@@ -761,6 +761,15 @@ body {
   [data-embedded-reading] .reading-text { font-size: 16.5px; padding: 12px 14px; }
 }
 .reading-text.no-furigana rt { display: none; }
+.k-tap {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.k-tap:hover {
+  background: rgba(196, 120, 146, 0.2);
+  color: var(--rose);
+}
 ruby rt { font-family: "Noto Sans JP", sans-serif; font-size: 0.52em; color: var(--text-muted); font-weight: 400; }
 .breakdown-list { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
 
