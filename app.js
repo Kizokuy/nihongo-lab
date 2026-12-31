@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.24.0", date: "31 дек", note: "Все кандзи на сайте теперь кликабельны! Нажми на любой иероглиф в уроках, диалогах, словарях, текстах, грамматике, аниме или манге — откроется карточка с порядком черт, чтениями, значением и примерами." },
     { ver: "0.23.2", date: "31 дек", note: "Критический фикс: исправлено открытие ВСЕХ 300 карточек грамматики (в том числе из блока «Грамматика этого урока» — убран ReferenceError из-за лишнего блока d.scheme). Также улучшен однопроходный автопарсер фуриганы в диалогах (без вложенных тегов)." },
     { ver: "0.23.1", date: "31 дек", note: "Добавлена фуригана (<ruby>) во все диалоги уроков, включая самый первый урок N5 (俺 おれ, 君 きみ, 名前 なまえ и т. д.). Автоподпись иероглифов подчиняется переключателю фуриганы и подсказке при наведении, а озвучка читает чистый текст без дублирования чтений." },
     { ver: "0.23.0", date: "31 дек", note: "Рубеж 300 правил грамматики! +16 карточек (всего 300), +5 новых уроков (всего 120) и +8 объёмных текстов и диалогов (всего 108)." },
@@ -2195,6 +2196,40 @@
     `);
   }
 
+  const KANJI_SKIP_SELECTOR = "button, a, input, textarea, select, script, style, rt, rp, svg, option, summary, .k-tap, [data-kanji], .modal-kanji-big, .flashcard, .lg-watermark, .hero-jp, .brand-mark";
+  const KANJI_RE = /([\u4e00-\u9faf\u3400-\u4dbf])/g;
+  function linkifyAllKanji(root) {
+    if (!root || !document.createTreeWalker) return;
+    const nodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !/[\u4e00-\u9faf\u3400-\u4dbf]/.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p || p.closest(KANJI_SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let cur;
+    while ((cur = walker.nextNode())) nodes.push(cur);
+    nodes.forEach((tn) => {
+      const frag = document.createDocumentFragment();
+      const parts = tn.nodeValue.split(KANJI_RE);
+      parts.forEach((part) => {
+        if (!part) return;
+        if (part.length === 1 && /[\u4e00-\u9faf\u3400-\u4dbf]/.test(part)) {
+          const sp = document.createElement("span");
+          sp.className = "k-tap";
+          sp.dataset.kch = part;
+          sp.textContent = part;
+          frag.appendChild(sp);
+        } else {
+          frag.appendChild(document.createTextNode(part));
+        }
+      });
+      if (tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+
   function render() {
     const content = $("#content");
     switch (state.view) {
@@ -2210,6 +2245,7 @@
       case "flashcards": content.innerHTML = renderFlashcards(); break;
       default: content.innerHTML = renderDashboard();
     }
+    linkifyAllKanji(content);
     bindViewEvents();
   }
 
@@ -2705,6 +2741,15 @@
   });
   window.addEventListener("hashchange", applyHash);
 
+  // Global delegated handler so EVERY kanji anywhere opens its full card
+  document.addEventListener("click", (e) => {
+    const kt = e.target.closest(".k-tap");
+    if (!kt) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openKanjiModal(kt.dataset.kch);
+  });
+
   // Delegated click handler on #content so grammar & lesson cards ALWAYS open reliably
   $("#content").addEventListener("click", (e) => {
     const og = e.target.closest("[data-open-grammar]");
@@ -2782,7 +2827,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.23.2";
+    const APP_VERSION = "0.24.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
