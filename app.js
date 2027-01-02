@@ -249,6 +249,7 @@
   }
 
   const CHANGELOG = [
+    { ver: "0.25.0", date: "2 янв", note: "Большое обновление раздела «Теория»: 24 формы глаголов, 35 уникальных счётных суффиксов (убраны дубли), 22 частицы, новые вкладки «Кэйго и стили» и «Местоимения», а также перекрёстные ссылки прямо на уроки и грамматику." },
     { ver: "0.24.0", date: "31 дек", note: "Все кандзи на сайте теперь кликабельны! Нажми на любой иероглиф в уроках, диалогах, словарях, текстах, грамматике, аниме или манге — откроется карточка с порядком черт, чтениями, значением и примерами." },
     { ver: "0.23.2", date: "31 дек", note: "Критический фикс: исправлено открытие ВСЕХ 300 карточек грамматики (в том числе из блока «Грамматика этого урока» — убран ReferenceError из-за лишнего блока d.scheme). Также улучшен однопроходный автопарсер фуриганы в диалогах (без вложенных тегов)." },
     { ver: "0.23.1", date: "31 дек", note: "Добавлена фуригана (<ruby>) во все диалоги уроков, включая самый первый урок N5 (俺 おれ, 君 きみ, 名前 なまえ и т. д.). Автоподпись иероглифов подчиняется переключателю фуриганы и подсказке при наведении, а озвучка читает чистый текст без дублирования чтений." },
@@ -2024,13 +2025,26 @@
   let theoryTab = "forms";
   let counterLvl = "ALL";
 
+  function renderTheoryLinks(ref) {
+    if (!ref) return "";
+    const parts = [];
+    if (ref.gid && GRAMMAR_DB.some((x) => x.id === ref.gid)) {
+      parts.push(`<button type="button" class="bd-glink" data-open-grammar="${ref.gid}">Правило →</button>`);
+    }
+    if (ref.lid && DATA.lessons.some((x) => x.id === ref.lid)) {
+      parts.push(`<button type="button" class="bd-glink" data-open-lesson="${ref.lid}">Урок ${ref.lid.toUpperCase()} →</button>`);
+    }
+    return parts.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">${parts.join("")}</div>` : "";
+  }
+
   function renderTheory() {
     const cItems = THEORY.counters.filter((c) => counterLvl === "ALL" || c.level === counterLvl);
+    const tl = THEORY.links || {};
     return `
       <div class="page-head">
         <div>
           <h1>Теория японского языка</h1>
-          <p>Все грамматические формы глаголов, типы прилагательных и счётные суффиксы (вне уровней, с делением N5–N3+)</p>
+          <p>Системный справочник с перекрёстными ссылками на уроки и карточки грамматики</p>
         </div>
       </div>
       <div class="chips">
@@ -2038,6 +2052,8 @@
         <button class="chip ${theoryTab === "adj" ? "active" : ""}" data-ttab="adj">Прилагательные (い / な)</button>
         <button class="chip ${theoryTab === "particles" ? "active" : ""}" data-ttab="particles">Частицы (${(THEORY.particles || []).length})</button>
         <button class="chip ${theoryTab === "counters" ? "active" : ""}" data-ttab="counters">Счётные суффиксы (${THEORY.counters.length})</button>
+        ${THEORY.keigoVerbs ? `<button class="chip ${theoryTab === "keigo" ? "active" : ""}" data-ttab="keigo">Кэйго и стили (${THEORY.keigoVerbs.length})</button>` : ""}
+        ${THEORY.pronouns ? `<button class="chip ${theoryTab === "pronouns" ? "active" : ""}" data-ttab="pronouns">Местоимения (${THEORY.pronouns.length})</button>` : ""}
       </div>
 
       ${theoryTab === "forms" ? `
@@ -2057,7 +2073,7 @@
             <tbody>
               ${THEORY.allVerbForms.map((f) => `
                 <tr>
-                  <td style="font-weight:700;color:var(--rose);white-space:nowrap;">${f.name}</td>
+                  <td style="font-weight:700;color:var(--rose);white-space:nowrap;">${f.name}${renderTheoryLinks(tl.forms && tl.forms[f.name])}</td>
                   <td>${f.role}</td>
                   <td class="jp">${f.g1}</td>
                   <td class="jp">${f.g2}</td>
@@ -2086,7 +2102,10 @@
           </table>
         </div>
         <div class="card">
-          <strong style="color:var(--rose);">Главные ловушки прилагательных:</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="color:var(--rose);">Главные ловушки прилагательных:</strong>
+            ${renderTheoryLinks(tl.adj)}
+          </div>
           <ul class="breakdown-list">
             <li><strong>いい (хороший)</strong> — спрягается от основы <strong>よ-</strong>: よくない, よかった, よくなかった, よくて.</li>
             <li><strong>きれい (красивый/чистый), ゆうめい (знаменитый), きらい (нелюбимый)</strong> — оканчиваются на い, но относятся к <strong>な-прилагательным</strong>!</li>
@@ -2102,10 +2121,10 @@
             <tbody>
               ${(THEORY.particles || []).map((pt) => `
                 <tr>
-                  <td class="jp" style="font-weight:700;color:var(--rose);white-space:nowrap;">${pt.p}</td>
+                  <td class="jp" style="font-weight:700;color:var(--rose);white-space:nowrap;">${pt.p}${renderTheoryLinks(tl.particles && tl.particles[pt.p])}</td>
                   <td>${pt.role}</td>
                   <td class="jp">${pt.ex}</td>
-                  <td style="font-size:12.5px;color:var(--text-muted);">${pt.trap}</td>
+                  <td style="font-size:12.5px;color:var(--text-muted);">${pt.trap || ""}</td>
                 </tr>
               `).join("")}
             </tbody>
@@ -2127,6 +2146,47 @@
               <div class="grammar-tile-pat">${c.suffix}</div>
               <div class="grammar-tile-title">${c.forWhat}</div>
               <div class="grammar-tile-sum">${c.warn}</div>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+
+      ${theoryTab === "keigo" && THEORY.keigoVerbs ? `
+        <div class="grid-2" style="margin-bottom:16px;">
+          ${(THEORY.keigoLevels || []).map((lv) => `
+            <div class="card">
+              <div style="font-weight:700;color:var(--rose);margin-bottom:4px;">${lv.title}</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;">${lv.desc}</div>
+              <div class="jp" style="font-size:13.5px;font-weight:600;">${lv.ex}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="card" style="padding:0;overflow-x:auto;">
+          <table class="manga-table">
+            <thead><tr><th>Базовый глагол</th><th>尊敬語 (о собеседнике)</th><th>謙譲語 (о себе)</th></tr></thead>
+            <tbody>
+              ${THEORY.keigoVerbs.map((v) => `
+                <tr>
+                  <td style="font-weight:700;">${v.base}</td>
+                  <td class="jp">${v.sonkei}</td>
+                  <td class="jp">${v.kenjou}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      ` : ""}
+
+      ${theoryTab === "pronouns" && THEORY.pronouns ? `
+        <div class="grid-2">
+          ${THEORY.pronouns.map((pr) => `
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <span class="jp" style="font-size:16px;font-weight:700;color:var(--rose);">${pr.word}</span>
+                <span class="pill pill-n5" style="font-size:10px;padding:2px 7px;">${pr.kind} · ${pr.tone}</span>
+              </div>
+              <div style="font-size:13px;color:var(--text-muted);line-height:1.45;">${pr.note}</div>
+              ${renderTheoryLinks(tl.pronouns && tl.pronouns[pr.word])}
             </div>
           `).join("")}
         </div>
@@ -2827,7 +2887,7 @@
   }
 
   // Auto-update system (Service Worker + version.json check, GeulSpace-style)
-    const APP_VERSION = "0.24.0";
+    const APP_VERSION = "0.25.0";
   let waitingWorker = null;
   let dismissedVersion = "";
   let reloadingForUpdate = false;
