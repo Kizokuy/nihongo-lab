@@ -53,5 +53,27 @@ window.NIHONGO_LESSON_GRAMMAR = {
   "n3-7": ["g-n3-hodo", "g-n3-bakari-dake"],
   "n3-8": ["g-n3-tsumori-koto-ni", "g-n3-tsutsu-aru"],
   "n3-9": ["g-n3-kara-niwa", "g-n3-tatoe-temo", "g-n3-sae-shika"],
-  "n3-10": ["g-n3-n-ja-nai", "g-n4-te-shimau", "g-n4-te-oku"]
+  "n3-10": ["g-n3-n-ja-nai", "g-n4-te-shimau", "g-n4-te-oku"],
+  // N2 (lessons 1–12)
+  "n2-1": ["g-n2-ippo-de", "g-n2-nagara-mo"],
+  "n2-2": ["g-n2-ni-tomonai", "g-n3-ni-tsurete"],
+  "n2-3": ["g-n2-kanenai", "g-n2-zaru-wo-enai"],
+  "n2-4": ["g-n2-ue-de", "g-n2-ni-oujite"],
+  "n2-5": ["g-n2-wo-towazu", "g-n2-wo-chushin-ni"],
+  "n2-6": ["g-n2-wo-kikkake-ni", "g-n2-shidai"],
+  "n2-7": ["g-n2-ni-kan-shite", "g-n3-ni-taishite"],
+  "n2-8": ["g-n2-dake-atte"],
+  "n2-9": ["g-n2-ni-kagirazu", "g-n2-nomi-narazu"],
+  "n2-10": ["g-n2-ni-sotte", "g-n2-wo-moto-ni", "g-n2-ni-motozuite"],
+  "n2-11": ["g-n2-toiu-mono-dewa-nai", "g-n2-ni-suginai"],
+  "n2-12": ["g-n2-ni-shite-wa", "g-n2-mono-no", "g-n2-wo-hajime"],
+  // N1 (lessons 1–8)
+  "n1-1": ["g-n1-ni-todomarazu", "g-n1-to-aimatte"],
+  "n1-2": ["g-n1-yue-ni", "g-n1-karashite"],
+  "n1-3": ["g-n1-wo-motte", "g-n1-koto-nakare"],
+  "n1-4": ["g-n1-ni-shite", "g-n1-beshi"],
+  "n1-5": ["g-n1-to-wa-ie", "g-n1-ni-hoka-naranai"],
+  "n1-6": ["g-n1-wake-niwa-ikanai", "g-n1-kaneru"],
+  "n1-7": ["g-n1-wo-yogi-naku", "g-n1-ni-taenai"],
+  "n1-8": ["g-n1-naradewa", "g-n1-atte-no", "g-n1-kirai-ga-aru"]
 };
